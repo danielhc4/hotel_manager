@@ -14,9 +14,9 @@ return new class extends Migration
         Schema::create('activities', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->unsignedBigInteger('shifts_id');
             $table->enum('activity_type', ['DAILY', 'EXTRA']);
             $table->text('description');
+            $table->unsignedBigInteger('shifts_id');
             $table->unsignedBigInteger('employees_id')->nullable();
             $table->unsignedBigInteger('departments_id')->nullable();
             $table->timestamps();
