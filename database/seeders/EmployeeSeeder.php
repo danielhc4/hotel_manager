@@ -19,7 +19,6 @@ class EmployeeSeeder extends Seeder
 			'paternal_surename' => 'Luna',
 			'maternal_surename' => '',
 			'departments_id' => 1,
-			'shifts_id' => 1,
 			'phone' => '1234567890',
 			'address' => 'Calle A #123, Col. Fake',
 			'state' => 'ACTIVE'
@@ -30,7 +29,6 @@ class EmployeeSeeder extends Seeder
 			'paternal_surename' => 'Ríos',
 			'maternal_surename' => '',
 			'departments_id' => 1,
-			'shifts_id' => 1,
 			'phone' => '0987654321',
 			'address' => 'Calle B #456, Col. Fake',
 			'state' => 'ON_VACATIONS'
@@ -41,7 +39,6 @@ class EmployeeSeeder extends Seeder
 			'paternal_surename' => 'Mora',
 			'maternal_surename' => '',
 			'departments_id' => 4,
-			'shifts_id' => 3,
 			'phone' => '0987654321',
 			'address' => 'Calle B #456, Col. Fake',
 			'state' => 'ABSENT'
@@ -53,7 +50,6 @@ class EmployeeSeeder extends Seeder
 			'paternal_surename' => 'Peña',
 			'maternal_surename' => '',
 			'departments_id' => 1,
-			'shifts_id' => 1,
 			'phone' => '1234567890',
 			'address' => 'Calle A #123, Col. Fake',
 			'state' => 'ACTIVE'
@@ -64,7 +60,6 @@ class EmployeeSeeder extends Seeder
 			'paternal_surename' => 'Molina',
 			'maternal_surename' => '',
 			'departments_id' => 2,
-			'shifts_id' => 1,
 			'phone' => '0987654321',
 			'address' => 'Calle B #456, Col. Fake',
 			'state' => 'ON_VACATIONS'
@@ -75,7 +70,6 @@ class EmployeeSeeder extends Seeder
 			'paternal_surename' => 'Vidal',
 			'maternal_surename' => '',
 			'departments_id' => 4,
-			'shifts_id' => 3,
 			'phone' => '0987654321',
 			'address' => 'Calle B #456, Col. Fake',
 			'state' => 'ABSENT'
