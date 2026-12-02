@@ -42,20 +42,8 @@ class ShiftController extends Controller
 		$validated = $request->validate([
 			'id' => 'required|int',
 			'name' => 'required|string',
-			'monday_shift_entry' => 'nullable|date_format:H:i:s',
-            'monday_shift_ending' => 'nullable|date_format:H:i:s',
-            'tuesday_shift_entry' => 'nullable|date_format:H:i:s',
-            'tuesday_shift_ending' => 'nullable|date_format:H:i:s',
-            'wednesday_shift_entry' => 'nullable|date_format:H:i:s',
-            'wednesday_shift_ending' => 'nullable|date_format:H:i:s',
-            'thursday_shift_entry' => 'nullable|date_format:H:i:s',
-            'thursday_shift_ending' => 'nullable|date_format:H:i:s',
-            'friday_shift_entry' => 'nullable|date_format:H:i:s',
-            'friday_shift_ending' => 'nullable|date_format:H:i:s',
-            'saturday_shift_entry' => 'nullable|date_format:H:i:s',
-            'saturday_shift_ending' => 'nullable|date_format:H:i:s',
-            'sunday_shift_entry' => 'nullable|date_format:H:i:s',
-            'sunday_shift_ending' => 'nullable|date_format:H:i:s',
+			'entry' => 'nullable|date_format:H:i:s',
+            'ending' => 'nullable|date_format:H:i:s'
 		]);
 		$shift = Shift::find($validated['id']);
 		$shift->update($validated);
@@ -65,20 +53,8 @@ class ShiftController extends Controller
 	public function store(Request $request) {
 		$validated = $request->validate([
 			'name' => 'required|string',
-			'monday_shift_entry' => 'nullable|date_format:H:i:s',
-            'monday_shift_ending' => 'nullable|date_format:H:i:s',
-            'tuesday_shift_entry' => 'nullable|date_format:H:i:s',
-            'tuesday_shift_ending' => 'nullable|date_format:H:i:s',
-            'wednesday_shift_entry' => 'nullable|date_format:H:i:s',
-            'wednesday_shift_ending' => 'nullable|date_format:H:i:s',
-            'thursday_shift_entry' => 'nullable|date_format:H:i:s',
-            'thursday_shift_ending' => 'nullable|date_format:H:i:s',
-            'friday_shift_entry' => 'nullable|date_format:H:i:s',
-            'friday_shift_ending' => 'nullable|date_format:H:i:s',
-            'saturday_shift_entry' => 'nullable|date_format:H:i:s',
-            'saturday_shift_ending' => 'nullable|date_format:H:i:s',
-            'sunday_shift_entry' => 'nullable|date_format:H:i:s',
-            'sunday_shift_ending' => 'nullable|date_format:H:i:s',
+			'entry' => 'nullable|date_format:H:i:s',
+            'ending' => 'nullable|date_format:H:i:s'
 		]);
 		$department = Shift::create($validated);
 		return response()->json($department, 200);
