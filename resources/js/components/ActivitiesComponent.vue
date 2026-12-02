@@ -7,7 +7,6 @@
 					<div class="d-flex justify-content-between">
 						<div>
 							<h5 class="card-title">Actividades</h5>
-							<!-- <p class="card-text">Actividades</p> -->
 						</div>
 						<div>
 							<button type="button" class="btn hm-button-oak" data-bs-toggle="modal" data-bs-target="#add-modal">
@@ -19,33 +18,23 @@
 						<thead>
 							<tr>
 								<th scope="col" class="text-left">Actividad</th>
-								<th scope="col" class="text-left">Tipo</th>
 								<th scope="col" class="text-left">Descripción</th>
-								<th scope="col" class="text-left">Departamento</th>
-								<th scope="col" class="text-left">Turno</th>
-								<th scope="col" class="text-left">Confianza</th>
+								<th scope="col" class="text-left">Empleado</th>
+								<th scope="col" class="text-left">Frecuencia</th>
+								<th scope="col" class="text-left">Hora de inicio</th>
 								<th scope="col" class="text-left">Acciones</th>
 							</tr>
 						</thead>
 						<tbody>
 							<tr v-for="record in records" :key="record.id">
+								<!-- Name -->
 								<td><span class="hm-table-text-dark-bold">{{ record.name }}</span></td>
-								<td>
-									<img v-if="record.activity_type === 'DAILY'" :src="`${ assetUrl }/daily_recurring_task_icon.svg`" title="Diaria" style="width: 25px;">
-									<img v-else :src="`${ assetUrl }/sporadic_activity_icon.svg`" title="Extra" style="width: 25px;">
-								</td>
+								
+								<!-- Description -->
 								<td>{{ record.description }}</td>
-								<td>
-									<span v-if="record.departments_id !== null" class="badge hm-table-badge hm-table-badge-color-oak">
-										{{ record.department.name }}
-									</span>
-									<span v-else class="badge hm-table-badge hm-table-badge-color-gold">
-										General
-									</span>
-								</td>
-								<td>{{ record.shift.name }}</td>
+								
+								<!-- Employee -->
 								<td v-if="record.employee">
-									Confianza
 									<span class="badge hm-table-badge hm-table-badge-color-sort">
 										<span v-if="record.employee.state === 'ACTIVE'" class="hm-dot-badge active"></span>
 										<span v-if="record.employee.state === 'ON_VACATIONS'" class="hm-dot-badge on-vacations"></span>
@@ -53,22 +42,21 @@
 										{{ record.employee.first_name }} {{ record.employee.middle_name }} {{ record.employee.paternal_surename }} {{ record.employee.maternal_surename }}
 									</span>
 								</td>
-								<td v-else>Normal</td>
-								<td class="d-flex">
-									<button @click="editar(record)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#edit-modal">
-										<svg viewBox="0 0 24 24">
-											<path d="M12 20h9"></path>
-											<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
-										</svg>
-									</button>
-									<button @click="eliminar(record)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#delete-modal">
-										<svg viewBox="0 0 24 24">
-											<path d="M3 6h18"></path>
-											<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-											<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-										</svg>
-									</button>
+								<td v-else>
+									No asignada
 								</td>
+
+								<!-- Frecuency -->
+								<td v-if="record.frecuency == 'daily'">Diaria</td>
+								<td v-else-if="record.frecuency == 'weekly'">Semanal</td>
+								<td v-else-if="record.frecuency == 'monthly'">Mensual</td>
+								<td v-else-if="record.frecuency == 'bimonthly'">Bimestral</td>
+								<td v-else-if="record.frecuency == 'semiannual'">Semestral</td>
+
+								<!-- Start time -->
+								<td v-if="record.start_time == null && record.shift == null">Sin hora de inicio</td>
+								<td v-else-if="record.start_time != null">{{record.start_time}}</td>
+								<td v-else-if="record.shift == null">{{record.shift.entry}}</td>
 							</tr>
 						</tbody>
 					</table>
@@ -335,14 +323,16 @@ const props = defineProps({
 
 const getInitialForm = () => ({
 	name: null,
-	shifts_id: null,
-	activity_type: null,
 	description: null,
+	frecuency: null,
+	weekdays: null,
+	start_time: null,
+	start_month: null,
+	is_active: null,
 	employees_id: null,
-	departments_id: null,
-	created_at: null,
-	updated_at: null,
-	trusted: null
+	employee: null,
+	shifts_id: null,
+	shift: null,
 });
 
 const records = ref([]);
