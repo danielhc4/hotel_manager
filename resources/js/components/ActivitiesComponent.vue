@@ -56,7 +56,24 @@
 								<!-- Start time -->
 								<td v-if="record.start_time == null && record.shift == null">Sin hora de inicio</td>
 								<td v-else-if="record.start_time != null">{{record.start_time}}</td>
-								<td v-else-if="record.shift == null">{{record.shift.entry}}</td>
+								<td v-else-if="record.shift != null">{{record.shift.entry}} <span class="badge hm-table-badge hm-table-badge-color-sort">{{record.shift.name}}</span></td>
+
+								<!-- Options -->
+								 <td class="d-flex">
+									<button @click="editar(record)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#edit-modal">
+										<svg viewBox="0 0 24 24">
+											<path d="M12 20h9"></path>
+											<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
+										</svg>
+									</button>
+									<button @click="eliminar(record)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#delete-modal">
+										<svg viewBox="0 0 24 24">
+											<path d="M3 6h18"></path>
+											<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+											<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+										</svg>
+									</button>
+								</td>
 							</tr>
 						</tbody>
 					</table>
@@ -75,7 +92,10 @@
 						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @click="clear_form()"></button>
 					</div>
 					<div class="modal-body">
+
 						<div class="row">
+
+							<!-- Name -->
 							<div class="col-6">
 								<div class="mb-3">
 									<label for="add_activity_name" class="form-label">Nombre de actividad</label>
@@ -83,50 +103,25 @@
 									<div id="add_activity_name_message_error" class="form-text d-none">Se requiere nombre de actividad</div>
 								</div>
 							</div>
+
+							<!-- Employee assignated -->
 							<div class="col-6">
 								<div class="mb-3">
-									<label for="add_activity_shift" class="form-label">Turno</label>
+									<label for="add_activity_employee" class="form-label">Empleado asignado a la actividad</label>
 									<div class="hm-select-wrap">
-										<select class="form-select" id="add_activity_shift" @change="get_employees_by_department(form_add.departments_id)" v-model="form_add.shifts_id">
-											<option selected :value="null">Selecciona turno</option>
-											<option v-for="shift in shifts" :value="shift.id">{{ shift.name }}</option>
+										<select class="form-select" id="add_activity_employee" v-model="form_add.employees_id">
+											<option selected :value="null">Ningun empleado</option>
+											<option v-for="employee in employees" :value="employee.id">{{ employee.first_name }} {{ employee.middle_name }} {{ employee.paternal_surename }} {{ employee.maternal_surename }}</option>
 										</select>
 										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
 									</div>
-									<div id="add_activity_shift_message_error" class="form-text d-none">Se requiere turno de actividad</div>
 								</div>
 							</div>
+
 						</div>
 						<div class="row">
-							<div class="col-6">
-								<div class="mb-3">
-									<label for="add_activity_type" class="form-label">Tipo de actividad</label>
-									<div class="hm-select-wrap">
-										<select class="form-select" id="add_activity_type" v-model="form_add.activity_type">
-											<option selected :value="null">Selecciona tipo de actividad</option>
-											<option value="DAILY">Diaria</option>
-											<option value="EXTRA">Extra</option>
-										</select>
-										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
-									</div>
-									<div id="add_activity_type_message_error" class="form-text d-none">Se requiere tipo de actividad</div>
-								</div>
-							</div>
-							<div class="col-6">
-								<div class="mb-3">
-									<label for="add_activity_department" class="form-label">Departamento</label>
-									<div class="hm-select-wrap">
-										<select class="form-select" id="add_activity_department" @change="get_employees_by_department(form_add.departments_id)" v-model="form_add.departments_id">
-											<option selected :value="null">Actividad general</option>
-											<option v-for="department in departments" :value="department.id">{{ department.name }}</option>
-										</select>
-										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
-									</div>
-									<div id="add_activity_department_message_error" class="form-text d-none">Se requiere departamento</div>
-								</div>
-							</div>
-						</div>
-						<div class="row">
+
+							<!-- Description -->
 							<div class="col-12">
 								<div class="mb-3">
 									<label for="add_activity_description" class="form-label">Descripción</label>
@@ -136,35 +131,115 @@
 									<div id="add_activity_description_message_error" class="form-text d-none">Se requiere descripción de departamento</div>
 								</div>
 							</div>
+
 						</div>
 						<div class="row">
+
+							<!-- Frecuency -->
 							<div class="col-6">
 								<div class="mb-3">
-									<label for="add_activity_trust" class="form-label">Actividad de confianza</label>
+									<label for="add_activity_frecuency" class="form-label">Frecuencia</label>
 									<div class="hm-select-wrap">
-										<select id="add_activity_trust" class="form-select" v-model="form_add.trusted">
-											<option selected :value="null">Actividad de confianza</option>
-											<option value="TRUSTED">Sí</option>
-											<option value="NO_TRUSTED">No</option>
+										<select id="add_activity_frecuency" class="form-select" v-model="form_add.frecuency">
+											<option v-for="frecuency in frecuencies" :value="frecuency.code">{{ frecuency.name }}</option>
 										</select>
 										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
 									</div>
-									<div id="add_activity_trust_message_error" class="form-text d-none">Se requiere especificar si es actividad de confianza.</div>
+									<div id="add_activity_frecuency_message_error" class="form-text d-none">Se requiere especificar frecuencia.</div>
 								</div>
 							</div>
-							<div class="col-6" v-if="form_add.trusted === 'TRUSTED'">
-								<div class="mb-3">
-									<label for="add_activity_trusted_employee" class="form-label">Empleado de confianza</label>
+
+							<!-- Option time selection -->
+							<div class="col-6">
+								<div class="mb-3 pt-5 d-flex">
+									<div class="form-check me-2">
+										<input class="form-check-input" type="radio" name="time-option" id="time-option-hour" @click="get_time_option(1)">
+										<label class="form-check-label" for="time-option-hour">
+											Inicio por hora
+										</label>
+									</div>
+									<div class="form-check me-2">
+										<input class="form-check-input" type="radio" name="time-option" id="time-option-shift" @click="get_time_option(2)">
+										<label class="form-check-label" for="time-option-shift">
+											Inicio por turno
+										</label>
+									</div>
+									<div class="form-check">
+										<input class="form-check-input" type="radio" name="time-option" id="time-option-no-time" @click="get_time_option(3)" checked>
+										<label class="form-check-label" for="time-option-no-time">
+											Sin hora
+										</label>
+									</div>
+								</div>
+							</div>
+
+						</div>
+						<div class="row">
+
+							
+							<div class="col-6">
+
+								<div class="mb-3" v-if="form_add.frecuency == 'daily'">Diaria</div>
+								<div class="mb-3" v-else-if="form_add.frecuency == 'weekly'">Semanal</div>
+
+
+							</div>
+
+							<div class="col-6">
+
+								<!-- Time selection -->
+								<div class="mb-3" v-if="time_option == 1">
+									<label for="add_activity_start_time" class="form-label">Hora de inicio</label>
 									<div class="hm-select-wrap">
-										<select class="form-select" id="add_activity_trusted_employee" v-model="form_add.employees_id">
-											<option selected :value="null">Empleado de confianza</option>
-											<option v-for="employee in employees" :value="employee.id">{{ employee.first_name }} {{ employee.middle_name }} {{ employee.paternal_surename }} {{ employee.maternal_surename }} ({{ employee.shift.name }}) </option>
+										<select class="form-select" id="add_activity_start_time" v-model="form_edit.start_time">
+											<option value="00:00:00" selected>00:00</option>
+											<option value="01:00:00">01:00</option>
+											<option value="02:00:00">02:00</option>
+											<option value="03:00:00">03:00</option>
+											<option value="04:00:00">04:00</option>
+											<option value="05:00:00">05:00</option>
+											<option value="06:00:00">06:00</option>
+											<option value="07:00:00">07:00</option>
+											<option value="08:00:00">08:00</option>
+											<option value="09:00:00">09:00</option>
+											<option value="10:00:00">10:00</option>
+											<option value="11:00:00">11:00</option>
+											<option value="12:00:00">12:00</option>
+											<option value="13:00:00">13:00</option>
+											<option value="14:00:00">14:00</option>
+											<option value="15:00:00">15:00</option>
+											<option value="16:00:00">16:00</option>
+											<option value="17:00:00">17:00</option>
+											<option value="18:00:00">18:00</option>
+											<option value="19:00:00">19:00</option>
+											<option value="20:00:00">20:00</option>
+											<option value="21:00:00">21:00</option>
+											<option value="22:00:00">22:00</option>
+											<option value="23:00:00">23:00</option>
 										</select>
 										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
 									</div>
-									<div id="add_activity_trusted_employee_message_error" class="form-text d-none">Si la actividad es de confianza se tiene que elegir un empleado.</div>
+									<div class="col-8 offset-4">
+										<div id="add_activity_start_time_message_error" class="form-text d-none">Se requiere hora de inicio de actividad</div>
+									</div>
 								</div>
+
+								<!-- Shift selection -->
+								<div class="mb-3" v-else-if="time_option == 2">
+									<label for="add_activity_shift_start" class="form-label">Turno de inicio</label>
+									<div class="hm-select-wrap">
+										<select class="form-select" id="add_activity_shift_start" v-model="form_add.shifts_id">
+											<option v-for="shift in shifts" :value="shift.id">{{ shift.entry }} ({{ shift.name }})</option>
+										</select>
+										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
+									</div>
+									<div class="col-8 offset-4">
+										<div id="add_activity_shift_start_message_error" class="form-text d-none">Se requiere hora de inicio de actividad</div>
+									</div>
+								</div>
+
 							</div>
+
 						</div>
 					</div>
 					<div class="modal-footer">
@@ -338,14 +413,37 @@ const getInitialForm = () => ({
 const records = ref([]);
 const shifts = ref([]);
 const departments = ref([]);
+const employees = ref([]);
+const frecuencies = ref([
+	{
+		code: 'daily',
+		name: 'Diaria'
+	},
+	{
+		code: 'weekly',
+		name: 'Semanal'
+	},
+	{
+		code: 'monthly',
+		name: 'Mensual'
+	},
+	{
+		code: 'bimonthly',
+		name: 'Bimestral'
+	},
+	{
+		code: 'semiannual',
+		name: 'Semestral'
+}]);
+const time_option = ref(null);
 const form_edit = reactive(getInitialForm());
 const form_add = reactive(getInitialForm());
 const form_delete = ref({});
-const employees = ref([]);
 const erroresValidacion = ref({});
 
 const modal_add_element = ref(null);
 const modal_edit_element = ref(null);
+
 
 let modal_add = null;
 let modal_edit = null;
@@ -357,7 +455,8 @@ const headers = {
 onMounted(async () => {
 	load_records();
 	get_shifts();
-	get_departments();
+	get_employees();
+	get_time_option(3);
 
 	modal_add = new Modal(modal_add_element.value);
 	modal_edit = new Modal(modal_edit_element.value);
@@ -373,9 +472,9 @@ const get_shifts = async () => {
 	shifts.value = data;
 };
 
-const get_departments = async () => {
-	const { data } = await axios.get(`/api/departments`, headers);
-	departments.value = data;
+const get_employees = async () => {
+	const { data } = await axios.get(`/api/employees`, headers);
+	employees.value = data;
 };
 
 function clear_form() {
@@ -410,6 +509,10 @@ function clear_form() {
 	$('#edit_activity_trusted_employee').removeClass('hm-select-error');
 	$('#edit_activity_trusted_employee_message_error').addClass('d-none');
 
+};
+
+function get_time_option(time_option_selected) {
+	time_option.value = time_option_selected;
 };
 
 const get_employees_by_department = async (departament_id) => {
