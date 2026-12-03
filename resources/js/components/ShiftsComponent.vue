@@ -187,8 +187,7 @@
 								<div class="col-4 m-0 p-0">
 									<div class="hm-select-wrap">
 										<select class="form-select" id="edit_entry" v-model="form_edit.entry">
-											<option :value="null" selected>Descanso</option>
-											<option value="00:00:00">00:00</option>
+											<option value="00:00:00" selected>00:00</option>
 											<option value="01:00:00">01:00</option>
 											<option value="02:00:00">02:00</option>
 											<option value="03:00:00">03:00</option>
@@ -222,8 +221,7 @@
 								<div class="col-4">
 									<div class="hm-select-wrap">
 										<select class="form-select" id="edit_ending" v-model="form_edit.ending">
-											<option :value="null" selected>Descanso</option>
-											<option value="00:00:00">00:00</option>
+											<option value="00:00:00" selected>00:00</option>
 											<option value="01:00:00">01:00</option>
 											<option value="02:00:00">02:00</option>
 											<option value="03:00:00">03:00</option>
