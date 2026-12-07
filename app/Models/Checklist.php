@@ -14,5 +14,5 @@ class Checklist extends Model
     protected $table = 'checklist';
     protected $primaryKey = 'id';
     public $timestamps = true;
-    protected $fillable = ['activities_id', 'notes'];
+    protected $fillable = ['activities_id', 'employees_id', 'reminder'];
 }

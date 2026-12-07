@@ -17,11 +17,14 @@ class Activity extends Model
     public $timestamps = true;
     protected $fillable = [
 		'name',
-		'shifts_id',
-		'activity_type',
-		'description',
-		'employees_id',
-        'departments_id'
+        'description',
+        'frecuency',
+        'weekdays',
+        'start_time',
+        'start_month',
+        'is_active',
+        'employees_id',
+		'shifts_id'
     ];
 
     public function shift() {
@@ -32,7 +35,4 @@ class Activity extends Model
         return $this->belongsTo(Employee::class, 'employees_id', 'id');
     }
 
-    public function department() {
-        return $this->belongsTo(Department::class, 'departments_id', 'id');
-    }
 }

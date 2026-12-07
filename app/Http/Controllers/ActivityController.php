@@ -14,8 +14,7 @@ class ActivityController extends Controller
 		if($request->wantsJson()) {
 			$activities = Activity::with([
 				'shift',
-				'employee',
-				'department'
+				'employee'
 			])->get();
 			return response()->json($activities);
 		}
@@ -37,17 +36,18 @@ class ActivityController extends Controller
 		$validated = $request->validate([
 			'id'            	=> ['required', 'int'],
 			'name'          	=> ['required', 'string', 'max:255'],
-			'shifts_id'     	=> ['required', 'integer', 'exists:shifts,id'],
-			'activity_type' 	=> ['required', Rule::in(['DAILY', 'EXTRA'])],
 			'description'   	=> ['required', 'string'],
+			'frecuency'   		=> ['required', 'string', 'in:daily,weekly,monthly,bimonthly,semiannual'],
+			'weekdays'			=> ['nullable', 'json'],
+			'start_time'		=> ['nullable', 'date_format:H:i:s'],
+			'start_month'		=> ['nullable', 'integer'],
+			'shifts_id'     	=> ['nullable', 'integer', 'exists:shifts,id'],
 			'employees_id'  	=> ['nullable', 'integer', 'exists:employees,id'],
-			'departments_id' 	=> ['nullable', 'integer', 'exists:departments,id'],
 		]);
 		$activity = Activity::find($validated['id']);
 		$activity->update($validated);
 		$activity2 = Activity::with([
-			'shift',
-			'employee'
+			'shift'
 		])->findOrFail($validated['id']);
 		return response()->json($activity2, 200);
 	}
@@ -55,11 +55,13 @@ class ActivityController extends Controller
 	public function store(Request $request) {
 		$validated = $request->validate([
 			'name'          	=> ['required', 'string', 'max:255'],
-			'shifts_id'     	=> ['required', 'integer', 'exists:shifts,id'],
-			'activity_type' 	=> ['required', Rule::in(['DAILY', 'EXTRA'])],
 			'description'   	=> ['required', 'string'],
+			'frecuency'   		=> ['required', 'string', 'in:daily,weekly,monthly,bimonthly,semiannual'],
+			'weekdays'			=> ['nullable', 'json'],
+			'start_time'		=> ['nullable', 'date_format:H:i:s'],
+			'start_month'		=> ['nullable', 'integer'],
+			'shifts_id'     	=> ['nullable', 'integer', 'exists:shifts,id'],
 			'employees_id'  	=> ['nullable', 'integer', 'exists:employees,id'],
-			'departments_id'	=> ['nullable', 'integer', 'exists:departments,id'],
 		]);
 		$activity = Activity::create($validated);
 		return response()->json($activity, 200);
@@ -249,6 +251,5 @@ class ActivityController extends Controller
 
 		}
 		return $department_by_shifts;
-
 	}
 }
