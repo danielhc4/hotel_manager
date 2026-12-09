@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('note', 300);
             $table->timestamps();
 
-            $table->foreign('checklist_id')->references('id')->on('checklist')->onDelete('cascade');
+            // $table->foreign('checklist_id')->references('id')->on('checklist')->onDelete('cascade');
         });
     }
 
