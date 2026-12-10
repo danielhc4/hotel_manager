@@ -68,56 +68,25 @@ class ShiftController extends Controller
 	}
 
     public function activeShifts() {
-        $entry = '';
-        $ending = '';
-        switch(date('w')) {
-            case 0:
-                $entry = 'sunday_shift_entry';
-                $ending = 'sunday_shift_ending';
-            break;
-            case 1:
-                $entry = 'monday_shift_entry';
-                $ending = 'monday_shift_ending';
-            break;
-            case 2:
-                $entry = 'tuesday_shift_entry';
-                $ending = 'tuesday_shift_ending';
-            break;
-            case 3:
-                $entry = 'wednesday_shift_entry';
-                $ending = 'wednesday_shift_ending';
-            break;
-            case 4:
-                $entry = 'thursday_shift_entry';
-                $ending = 'thursday_shift_ending';
-            break;
-            case 5:
-                $entry = 'friday_shift_entry';
-                $ending = 'friday_shift_ending';
-            break;
-            case 6:
-                $entry = 'saturday_shift_entry';
-                $ending = 'saturday_shift_ending';
-            break;
-        }
-        
-        // Daylight shifts 
-        $day_shifts = Shift::query()
-        ->whereColumn($entry, '<', $ending)
-        ->whereTime($entry, '<=', now()->format('H:i:s'))
-        ->whereTime($ending, '>=', now()->format('H:i:s'))
+        $shift = Shift::query()
+        ->where(function ($query) {
+            $query->whereRaw('entry < ending')
+                ->whereRaw('CURTIME() >= entry')
+                ->whereRaw('CURTIME() < ending');
+        })
+        ->orWhere(function ($query) {
+            $query->whereRaw('entry > ending')
+                ->where(function ($query) {
+                    $query->whereRaw('CURTIME() >= entry')
+                        ->orWhereRaw('CURTIME() < ending');
+                });
+        })
         ->get();
-
-        // Night shifts
-        $night_shifts = Shift::query()
-        ->whereColumn($entry, '>', $ending)
-        ->whereTime($ending, '>', now()->format('H:i:s'))
-        ->get();
-
-        return $day_shifts->merge($night_shifts);
+        return $shift;
     }
 
     public function expiredShift() {
+        /*
         $entry1 = '';
         $ending1 = '';
         switch(date('w')) {
@@ -195,5 +164,19 @@ class ShiftController extends Controller
         ->get();
 
         return $shifts2->union($shifts1);
+        */
+        $expiredShifts = Shift::query()
+    ->where(function ($query) {
+        // Turnos que terminan el mismo día
+        $query->whereColumn('entry', '<', 'ending')
+            ->whereRaw('ending <= CURTIME()');
+    })
+    ->orWhere(function ($query) {
+        // Turnos que cruzan la medianoche
+        $query->whereColumn('entry', '>', 'ending')
+            ->whereRaw('entry <= CURTIME()');
+    })
+    ->get();
+    return $expiredShifts;
     }
 }

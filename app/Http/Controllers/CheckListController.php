@@ -14,16 +14,19 @@ class CheckListController extends Controller
 		->leftJoin('activities', 'checklist.activities_id', '=', 'activities.id')
 		->select(
 			'checklist.id AS checklist_id',
-			'checklist.notes AS checklist_notes',
+			'checklist.activities_id AS checklist_activities_id',
 			'checklist.created_at AS checklist_created_at',
 			'checklist.updated_at AS checklist_updated_at',
 			'activities.id AS activities_id',
 			'activities.name AS activities_name',
-			'activities.shifts_id AS activities_shifts_id',
-			'activities.activity_type AS activities_activity_type',
 			'activities.description AS activities_description',
+			'activities.frecuency AS activities_frecuency',
+			'activities.weekdays AS activities_weekdays',
+			'activities.start_time AS activities_start_time',
+			'activities.start_month AS activities_start_month',
+			'activities.is_active AS activities_is_active',
 			'activities.employees_id AS activities_employees_id',
-			'activities.departments_id AS activities_departments_id',
+			'activities.shifts_id AS activities_shifts_id',
 		)
 		->orderBy('checklist.created_at', 'ASC')
 		->get();
@@ -49,4 +52,41 @@ class CheckListController extends Controller
 		->get();
 		return response()->json($checklist, 200);
 	}
+
+	public function getTodayActivities(Request $request) {
+		$checklist = Checklist::query()
+		->leftJoin('activities', 'checklist.activities_id', '=', 'activities.id')
+		->leftJoin('employees', 'activities.employees_id', '=', 'employees.id')
+		->whereDate('checklist.created_at', now()->toDateString())
+		->select(
+			'checklist.id AS checklist_id',
+			'checklist.activities_id AS checklist_activities_id',
+			'checklist.created_at AS checklist_created_at',
+			'checklist.updated_at AS checklist_updated_at',
+			'activities.id AS activities_id',
+			'activities.name AS activities_name',
+			'activities.description AS activities_description',
+			'activities.frecuency AS activities_frecuency',
+			'activities.weekdays AS activities_weekdays',
+			'activities.start_time AS activities_start_time',
+			'activities.start_month AS activities_start_month',
+			'activities.is_active AS activities_is_active',
+			'activities.employees_id AS activities_employees_id',
+			'activities.shifts_id AS activities_shifts_id',
+			'employees.id AS employees_id',
+			'employees.first_name AS employees_first_name',
+			'employees.middle_name AS employees_middle_name',
+			'employees.paternal_surename AS employees_paternal_surename',
+			'employees.maternal_surename AS employees_maternal_surename',
+			'employees.company_employee_id AS employees_company_employee_id',
+			'employees.departments_id AS employees_departments_id',
+			'employees.phone AS employees_phone',
+			'employees.address AS employees_address',
+			'employees.state AS employees_state',
+		)
+		->orderBy('checklist.created_at', 'ASC')
+		->get();
+		return response()->json($checklist);
+	}
+
 }
