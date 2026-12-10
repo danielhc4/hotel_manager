@@ -1,4 +1,5 @@
 <template>
+
     <div class="row">
         <div class="col-12 h-100">
             <div class="card rounded-4 mb-5">
@@ -10,68 +11,52 @@
                                 <th scope="col" class="text-left">Frecuencia</th>
                                 <th scope="col" class="text-left">Descripción</th>
                                 <th scope="col" class="text-left">Responsable</th>
+                                <th scope="col" class="text-left">En tiempo</th>
                                 <th scope="col" class="text-left">Registrar</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr
-                                v-for="activity in records"
-                                :key="activity.checklist_id"
-                                :class="{
-                                    'hm-table-row-disable-bg': activity_has_notes(activity.activities_id)
-                                }"
-                            >
+                            <tr v-for="activity in records" :key="activity.checklist_id" :class="{ 'hm-table-row-disable-bg': activity.checklist_performed}">
                                 <td>{{ activity.activities_name }}</td>
                                 <td>
                                     <span class="badge hm-table-badge hm-table-badge-color-oak">
                                         {{ format_frequency(activity.activities_frecuency) }}
                                     </span>
-                                    <small
-                                        v-if="activity.activities_start_time"
-                                        class="d-block mt-1"
-                                    >
+                                    <small v-if="activity.activities_start_time" class="d-block mt-1">
                                         {{ activity.activities_start_time }}
+                                    </small>
+                                    <small v-else-if="activity.shifts_entry" class="d-block mt-1">
+                                        {{ activity.shifts_entry }}
                                     </small>
                                 </td>
                                 <td>{{ activity.activities_description }}</td>
                                 <td>
-                                    <span
-                                        v-if="activity.activities_employees_id == null"
-                                        class="badge hm-table-badge hm-table-badge-color-gold"
-                                    >
+                                    <span v-if="activity.activities_employees_id == null" class="badge hm-table-badge hm-table-badge-color-gold">
                                         Actividad General
                                     </span>
-                                    <span
-                                        v-else
-                                        class="badge hm-table-badge hm-table-badge-color-oak"
-                                    >
+                                    <span v-else class="badge hm-table-badge hm-table-badge-color-oak">
                                         {{ employee_name(activity) }}
                                     </span>
                                 </td>
+                                <td>
+                                    <span v-if="activity.checklist_performed == 1" class="badge hm-table-badge hm-table-badge-color-oak">
+                                        Realizada
+                                    </span>
+                                    <span v-else-if="activity.checklist_performed == 0 && activity.checklist_deleyed == 0" class="badge hm-table-badge hm-table-badge-color-oak">
+                                        En tiempo
+                                    </span>
+                                    <span v-else-if="activity.checklist_performed == 0 && activity.checklist_deleyed == 1" class="badge hm-table-badge hm-table-badge-color-coral">
+                                        Atrasada {{ daysdiff(activity) }} día/s
+                                    </span>
+                                </td>
                                 <td class="d-flex">
-                                    <button
-                                        @click="do_activity(activity)"
-                                        type="button"
-                                        :disabled="activity_has_notes(activity.activities_id)"
-                                        class="hm-icon-btn"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#do-activity-modal"
-                                        title="Registrar actividad"
-                                    >
+                                    <button @click="do_activity(activity)" type="button" :disabled="activity.checklist_performed == 1" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#do-activity-modal" title="Registrar actividad">
                                         <svg viewBox="0 0 24 24">
                                             <path d="M20 6L9 17l-5-5"></path>
                                         </svg>
                                     </button>
 
-                                    <button
-                                        @click="view_notes(activity)"
-                                        type="button"
-                                        :disabled="!activity_has_notes(activity.activities_id)"
-                                        class="hm-icon-btn"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#notes-modal"
-                                        title="Ver notas"
-                                    >
+                                    <button @click="view_notes(activity)" type="button" :disabled="!activity_has_notes(activity.activities_id)" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#notes-modal" title="Ver notas">
                                         <svg viewBox="0 0 24 24">
                                             <path d="M12 20h9"></path>
                                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
@@ -99,64 +84,30 @@
                 <form @submit.prevent="save_activity_do">
                     <div class="modal-header">
                         <h1 class="modal-title fs-5">Realizar actividad</h1>
-                        <button
-                            type="button"
-                            class="btn-close"
-                            data-bs-dismiss="modal"
-                            aria-label="Close"
-                            @click="clear_form()"
-                        ></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @click="clear_form()"></button>
                     </div>
 
                     <div class="modal-body">
                         <div class="d-flex">
                             <div class="w-75 me-3 mb-3">
-                                <input
-                                    type="text"
-                                    class="form-control hm-input"
-                                    :value="actividad.activities_name || ''"
-                                    disabled
-                                >
+                                <input type="text" class="form-control hm-input" :value="actividad.activities_name || ''" disabled>
                             </div>
                             <div class="w-25 mb-3">
-                                <input
-                                    type="text"
-                                    class="form-control hm-input"
-                                    :value="actividad.activities_employees_id == null
-                                        ? 'Confianza: No'
-                                        : 'Confianza: Sí'"
-                                    disabled
-                                >
+                                <input type="text" class="form-control hm-input" :value="employee_name(actividad)" disabled>
                             </div>
                         </div>
 
                         <div class="mb-3 hm-textarea-wrap">
-                            <textarea
-                                :value="actividad.activities_description || ''"
-                                class="form-control hm-textarea"
-                                rows="3"
-                                style="resize: none;"
-                                disabled
-                            ></textarea>
+                            <textarea :value="actividad.activities_description || ''" class="form-control hm-textarea" rows="3" style="resize: none;" disabled></textarea>
                         </div>
 
                         <div class="mb-3 hm-textarea-wrap">
-                            <textarea
-                                v-model="form_add.notes"
-                                rows="3"
-                                class="form-control hm-textarea"
-                                placeholder="Notas"
-                            ></textarea>
+                            <textarea v-model="form_add.note" rows="3" class="form-control hm-textarea" placeholder="Notas"></textarea>
                         </div>
                     </div>
 
                     <div class="modal-footer">
-                        <button
-                            type="button"
-                            class="btn hm-button-coral"
-                            data-bs-dismiss="modal"
-                            @click="clear_form()"
-                        >
+                        <button type="button" class="btn hm-button-coral" data-bs-dismiss="modal" @click="clear_form()">
                             Cerrar
                         </button>
                         <button type="submit" class="btn hm-button-oak" data-bs-dismiss="modal">
@@ -175,55 +126,26 @@
                 <form @submit.prevent="save_activity_do">
                     <div class="modal-header">
                         <h1 class="modal-title fs-5">Ver notas</h1>
-                        <button
-                            type="button"
-                            class="btn-close"
-                            data-bs-dismiss="modal"
-                            aria-label="Close"
-                            @click="clear_form()"
-                        ></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @click="clear_form()"></button>
                     </div>
 
                     <div class="modal-body">
                         <div class="d-flex">
                             <div class="w-75 me-3 mb-3">
-                                <input
-                                    type="text"
-                                    class="form-control hm-input"
-                                    :value="actividad.activities_name || ''"
-                                    disabled
-                                >
+                                <input type="text" class="form-control hm-input" :value="actividad.activities_name || ''" disabled>
                             </div>
                             <div class="w-25 mb-3">
-                                <input
-                                    type="text"
-                                    class="form-control hm-input"
-                                    :value="actividad.activities_employees_id == null
-                                        ? 'Confianza: No'
-                                        : 'Confianza: Sí'"
-                                    disabled
-                                >
+                                <input type="text" class="form-control hm-input" :value="employee_name(actividad)" disabled>
                             </div>
                         </div>
 
                         <div class="mb-3 hm-textarea-wrap">
-                            <textarea
-                                :value="notas_actividad"
-                                class="form-control hm-textarea"
-                                rows="6"
-                                style="resize: none;"
-                                disabled
-                            ></textarea>
+                            <textarea :value="notas_actividad" class="form-control hm-textarea" rows="6" style="resize: none;" disabled></textarea>
                         </div>
                     </div>
 
                     <div class="modal-footer">
-                        <button
-                            type="button"
-                            class="btn hm-button-coral"
-                            data-bs-dismiss="modal"
-                            @click="clear_form()"
-                        >
+                        <button type="button" class="btn hm-button-coral" data-bs-dismiss="modal" @click="clear_form()">
                             Cerrar
                         </button>
                     </div>
@@ -231,6 +153,7 @@
             </div>
         </div>
     </div>
+
 </template>
 
 <script setup>
@@ -244,8 +167,8 @@ const props = defineProps({
 });
 
 const getInitialForm = () => ({
-    activities_id: null,
-    notes: null,
+    checklist_id: null,
+    note: null,
 });
 
 const records = ref([]);
@@ -269,6 +192,7 @@ onMounted(() => {
 async function load_records() {
     try {
         const { data } = await axios.get('/api/checkList_today', headers);
+        console.log(data);
         records.value = data;
     } catch (error) {
         console.error('Error al cargar las actividades:', error);
@@ -298,6 +222,15 @@ function format_frequency(frequency) {
     return frequencies[frequency] || frequency || 'Sin frecuencia';
 }
 
+function daysdiff(activity) {
+    let MS_POR_DIA = 1000 * 60 * 60 * 24;
+    let ahora = new Date();
+    let fecha = new Date(activity.checklist_created_at.replace(" ", "T"));
+    let diferenciaMs = ahora - fecha;
+
+    return Math.round(diferenciaMs / MS_POR_DIA);
+}
+
 function employee_name(activity) {
     return [
         activity.employees_first_name,
@@ -317,7 +250,7 @@ function clear_form() {
 
 function do_activity(activity) {
     actividad.value = activity;
-    form_add.activities_id = activity.activities_id;
+    form_add.checklist_id = activity.checklist_id;
 }
 
 function view_notes(activity) {
@@ -336,7 +269,7 @@ function view_notes(activity) {
 
 const save_activity_do = async () => {
     try {
-        await axios.post('/api/checkList', form_add, headers);
+        await axios.post('/api/checkListNotes', form_add, headers);
 
         await load_records();
         await load_notes();
@@ -368,4 +301,5 @@ const save_activity_do = async () => {
         errorModal.show();
     }
 };
+
 </script>

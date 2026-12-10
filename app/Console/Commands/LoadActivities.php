@@ -33,8 +33,8 @@ class LoadActivities extends Command
                     $this->registerActivityByTime($activity);
                 break;
                 case 'weekly':
-                    $start_week = now()->startOfWeek(Carbon::MONDAY);
-                    $end_week = now()->endOfWeek(Carbon::SUNDAY);
+                    $start_week = now()->startOfWeek(Carbon::MONDAY)->toIso8601String();
+                    $end_week = now()->endOfWeek(Carbon::SUNDAY)->toIso8601String();
                     $last_checklisted_activity = Checklist::where('created_at', '>=', $start_week)
                     ->where('created_at', '<=', $end_week)
                     ->where('activities_id', '=', $activity->id)->get();
