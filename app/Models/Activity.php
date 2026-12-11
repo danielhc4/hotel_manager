@@ -27,6 +27,10 @@ class Activity extends Model
 		'shifts_id'
     ];
 
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
     public function shift() {
         return $this->belongsTo(Shift::class, 'shifts_id', 'id');
     }

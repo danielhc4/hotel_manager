@@ -1,14 +1,15 @@
 <?php
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ShiftController;
-use App\Http\Controllers\DepartmentController;
-use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\BonusesTypeController;
 use App\Http\Controllers\CheckListController;
 use App\Http\Controllers\ChecklistNotesController;
+use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\ShiftController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -55,8 +56,14 @@ Route::get('/checkList_today', [CheckListController::class, 'getTodayActivities'
 Route::post('/checkListNotes', [ChecklistNotesController::class, 'store']);
 Route::get('/checkListNotes/{checklist}', [ChecklistNotesController::class, 'findByActivity']);
 
-
 // Attendance
 Route::post('/attendance', [AttendanceController::class, 'store']);
 Route::put('/attendance', [AttendanceController::class, 'update']);
 Route::post('/getAttendanceEmployee', [AttendanceController::class, 'getAttendanceEmployee']);
+
+// Bonuses types
+Route::get('/bonuses_types', [BonusesTypeController::class, 'index']);
+Route::get('/bonuses_types/{id}', [BonusesTypeController::class, 'show']);
+Route::put('/bonuses_types', [BonusesTypeController::class, 'update']);
+Route::post('/bonuses_types', [BonusesTypeController::class, 'store']);
+Route::delete('/bonuses_types/{bonusesType}', [BonusesTypeController::class, 'destroy']);

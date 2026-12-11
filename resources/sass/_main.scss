@@ -357,6 +357,13 @@ $text-disabled: #b3a795;
 .sidebar .vertical-menu ul .menu-item.active .submenu .submenu-item a:hover {
 	background: rgba(255,255,255,0.05);
 }
+.sidebar .vertical-menu ul .menu-item.active .submenu .submenu-item.has-submenu > .submenu {
+	display: none;
+	margin-top: 0;
+}
+.sidebar .vertical-menu ul .menu-item.active .submenu .submenu-item.has-submenu.open > .submenu {
+	display: block;
+}
 
 div.main {
 	background-color: $cream;

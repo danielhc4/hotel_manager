@@ -22,6 +22,7 @@
 								<th scope="col" class="text-left">Empleado</th>
 								<th scope="col" class="text-left">Frecuencia</th>
 								<th scope="col" class="text-left">Hora de inicio</th>
+								<th scope="col" class="text-left">Estado</th>
 								<th scope="col" class="text-left">Acciones</th>
 							</tr>
 						</thead>
@@ -171,6 +172,12 @@
 								<td v-else-if="record.frecuency == 'semiannual'" class="fst-italic">Comenzará a inicio de semestre</td>
 								<td v-else-if="record.start_time != null">{{record.start_time}}</td>
 								<td v-else-if="record.shift != null">{{record.shift.entry}} <span class="badge hm-table-badge hm-table-badge-color-sort">{{record.shift.name}}</span></td>
+
+								<!-- State -->
+								<td>
+									<span v-if="record.is_active !== false" class="badge hm-table-badge hm-table-badge-color-oak">Habilitada</span>
+									<span v-else class="badge hm-table-badge hm-table-badge-color-coral">Deshabilitada</span>
+								</td>
 
 								<!-- Options -->
 								 <td class="d-flex">
@@ -424,6 +431,14 @@
 									<label for="edit_activity_name" class="form-label">Nombre de actividad</label>
 									<input type="text" id="edit_activity_name" class="form-control hm-input" placeholder="Ej. Limpiar baños" v-model="form_edit.name">
 									<div id="edit_activity_name_message_error" class="form-text d-none">Se requiere nombre de actividad</div>
+								</div>
+								<!-- Active -->
+								<div class="form-check mb-3">
+									<input class="form-check-input" type="checkbox" id="edit_activity_is_active" v-model="form_edit.is_active">
+									<label class="form-check-label" for="edit_activity_is_active">
+										Actividad habilitada
+									</label>
+									<div class="form-text">Las actividades deshabilitadas no se cargan en la checklist</div>
 								</div>
 							</div>
 
@@ -807,6 +822,9 @@ function get_time_option_edit(time_option_selected) {
 
 function editar(registro) {
 	Object.assign(form_edit, structuredClone(toRaw(registro)));
+
+	// Una actividad recién creada puede no traer is_active: por defecto está habilitada
+	form_edit.is_active = registro.is_active == null ? true : Boolean(registro.is_active);
 
 	// Determina la opción de inicio según los datos guardados (sin sobrescribirlos)
 	if(form_edit.start_time != null) {

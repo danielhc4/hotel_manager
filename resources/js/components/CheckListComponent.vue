@@ -16,7 +16,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="activity in records" :key="activity.checklist_id" :class="{ 'hm-table-row-disable-bg': activity.checklist_performed}">
+                            <tr v-for="activity in active_records" :key="activity.checklist_id" :class="{ 'hm-table-row-disable-bg': activity.checklist_performed}">
                                 <td>{{ activity.activities_name }}</td>
                                 <td>
                                     <span class="badge hm-table-badge hm-table-badge-color-oak">
@@ -56,7 +56,7 @@
                                         </svg>
                                     </button>
 
-                                    <button @click="view_notes(activity)" type="button" :disabled="!activity_has_notes(activity.activities_id)" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#notes-modal" title="Ver notas">
+                                    <button @click="view_notes(activity)" type="button" :disabled="activity.checklist_performed != 1" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#notes-modal" title="Ver notas">
                                         <svg viewBox="0 0 24 24">
                                             <path d="M12 20h9"></path>
                                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
@@ -65,7 +65,7 @@
                                 </td>
                             </tr>
 
-                            <tr v-if="records.length === 0">
+                            <tr v-if="active_records.length === 0">
                                 <td colspan="5" class="text-center">
                                     No hay actividades registradas para hoy.
                                 </td>
@@ -123,10 +123,10 @@
     <div class="modal" id="notes-modal" tabindex="-1">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
-                <form @submit.prevent="save_activity_do">
+                <form @submit.prevent="add_note">
                     <div class="modal-header">
                         <h1 class="modal-title fs-5">Ver notas</h1>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @click="clear_form()"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @click="clear_notes_form()"></button>
                     </div>
 
                     <div class="modal-body">
@@ -142,11 +142,24 @@
                         <div class="mb-3 hm-textarea-wrap">
                             <textarea :value="notas_actividad" class="form-control hm-textarea" rows="6" style="resize: none;" disabled></textarea>
                         </div>
+
+                        <!-- Nueva nota -->
+                        <label for="new_note" class="form-label">Agregar nota</label>
+                        <div class="hm-textarea-wrap" :class="{ 'hm-textarea-wrap-error': error_nueva_nota }">
+                            <textarea id="new_note" v-model="nueva_nota" rows="3" maxlength="300" class="form-control hm-textarea" style="resize: none;" placeholder="Escribe una nota adicional"></textarea>
+                        </div>
+                        <div class="form-text d-flex justify-content-between">
+                            <span>{{ error_nueva_nota }}</span>
+                            <span>{{ nueva_nota.length }}/300</span>
+                        </div>
                     </div>
 
                     <div class="modal-footer">
-                        <button type="button" class="btn hm-button-coral" data-bs-dismiss="modal" @click="clear_form()">
+                        <button type="button" class="btn hm-button-coral" data-bs-dismiss="modal" @click="clear_notes_form()">
                             Cerrar
+                        </button>
+                        <button type="submit" class="btn hm-button-oak" :disabled="guardando_nota || nueva_nota.trim().length === 0">
+                            {{ guardando_nota ? 'Guardando...' : 'Agregar nota' }}
                         </button>
                     </div>
                 </form>
@@ -157,7 +170,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, reactive } from 'vue';
+import { ref, computed, onMounted, reactive } from 'vue';
 
 const props = defineProps({
     assetUrl: {
@@ -172,10 +185,15 @@ const getInitialForm = () => ({
 });
 
 const records = ref([]);
+
+// Oculta las actividades deshabilitadas (is_active = 0)
+const active_records = computed(() => records.value.filter(activity => activity.activities_is_active != 0));
 const actividad = ref({});
 const form_add = reactive(getInitialForm());
-const notes = ref([]);
 const notas_actividad = ref('');
+const nueva_nota = ref('');
+const error_nueva_nota = ref('');
+const guardando_nota = ref(false);
 const erroresValidacion = ref({});
 
 const headers = {
@@ -186,7 +204,6 @@ const headers = {
 
 onMounted(() => {
     load_records();
-    load_notes();
 });
 
 async function load_records() {
@@ -195,15 +212,6 @@ async function load_records() {
         records.value = data;
     } catch (error) {
         console.error('Error al cargar las actividades:', error);
-    }
-}
-
-async function load_notes() {
-    try {
-        const { data } = await axios.get('/api/checkList_today_notes', headers);
-        notes.value = data;
-    } catch (error) {
-        console.error('Error al cargar las notas:', error);
     }
 }
 
@@ -239,10 +247,6 @@ function employee_name(activity) {
     ].filter(Boolean).join(' ');
 }
 
-function activity_has_notes(activities_id) {
-    return notes.value.some(note => note.activities_id == activities_id);
-}
-
 function clear_form() {
     Object.assign(form_add, getInitialForm());
 }
@@ -252,34 +256,57 @@ function do_activity(activity) {
     form_add.checklist_id = activity.checklist_id;
 }
 
+function clear_notes_form() {
+    nueva_nota.value = '';
+    error_nueva_nota.value = '';
+}
+
 const view_notes = async (activity) => {
-
-    const { data } = await axios.get(`/api/checkListNotes/${activity.checklist_id}`, headers);
-
-    console.log(data);
-
     actividad.value = activity;
-    form_add.activities_id = activity.activities_id;
+    clear_notes_form();
+    await load_activity_notes(activity.checklist_id);
+}
 
-
-
-    for(let i = 0; i < data.length; i++) {
-        data[i].note;
-        const date = new Date(data[i].created_at);
-        return `${date.toLocaleString('es-MX')}\n${data[i].notes}\n--------------------`;
+// Agrega una nota al elemento de la checklist y la muestra al final de las anteriores
+const add_note = async () => {
+    const note = nueva_nota.value.trim();
+    if (note.length === 0) {
+        error_nueva_nota.value = 'Escribe una nota antes de agregarla';
+        return;
     }
 
-    notas_actividad.value = 'dfsdfsdf';
+    guardando_nota.value = true;
+    error_nueva_nota.value = '';
+    try {
+        await axios.post('/api/checkListNotes', { checklist_id: actividad.value.checklist_id, note }, headers);
+        nueva_nota.value = '';
+        await load_activity_notes(actividad.value.checklist_id);
+    } catch (error) {
+        error_nueva_nota.value = error.response?.data?.message || 'No se pudo guardar la nota. Intente nuevamente.';
+    } finally {
+        guardando_nota.value = false;
+    }
+}
 
-/*
-    const activityNotes = notes.value.filter(
-        note => note.activities_id == activity.activities_id
-    );
+// Muestra las notas registradas para ese elemento de la checklist, de la más antigua a la más reciente
+async function load_activity_notes(checklist_id) {
+    notas_actividad.value = 'Cargando notas...';
 
-    notas_actividad.value = activityNotes.map(note => {
-        
-    }).join('\n');
-*/
+    try {
+        const { data } = await axios.get(`/api/checkListNotes/${checklist_id}`, headers);
+
+        if (data.length === 0) {
+            notas_actividad.value = 'Esta actividad no tiene notas.';
+            return;
+        }
+
+        notas_actividad.value = data
+            .map(note => `${new Date(note.created_at).toLocaleString('es-MX')}\n${note.note}`)
+            .join('\n--------------------\n');
+    } catch (error) {
+        console.error('Error al cargar las notas:', error);
+        notas_actividad.value = 'No se pudieron cargar las notas. Intente nuevamente.';
+    }
 }
 
 const save_activity_do = async () => {
@@ -287,7 +314,6 @@ const save_activity_do = async () => {
         await axios.post('/api/checkListNotes', form_add, headers);
 
         await load_records();
-        await load_notes();
         clear_form();
     } catch (error) {
         erroresValidacion.value = error.response?.data?.errors || {};

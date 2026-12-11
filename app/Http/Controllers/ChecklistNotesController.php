@@ -36,14 +36,17 @@ class ChecklistNotesController extends Controller
     public function store(Request $request) {
         $validated = $request->validate([
             'checklist_id'     => ['required', 'integer'],
-            'note'             => ['required', 'string'],
+            'note'             => ['required', 'string', 'max:300'],
         ]);
         $checklist = ChecklistNotes::create($validated);
         return response()->json($checklist, 200);
     }
 
     public function findByActivity(Checklist $checklist) {
-        $checklistNotes = ChecklistNotes::where('checklist_id', '=',  $checklist['id'])->get();
+        $checklistNotes = ChecklistNotes::where('checklist_id', '=',  $checklist['id'])
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
         return response()->json($checklistNotes, 200);
     }
 

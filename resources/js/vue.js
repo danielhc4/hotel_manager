@@ -6,6 +6,7 @@ import EmployeesComponent from './components/EmployeesComponent.vue';
 import ActivitiesComponent from './components/ActivitiesComponent.vue';
 import CheckListComponent from './components/CheckListComponent.vue';
 import AttendanceComponent from './components/AttendanceComponent.vue';
+import BonusesTypesComponent from './components/BonusesTypesComponent.vue';
 
 const app = createApp({
     setup() {
@@ -18,6 +19,7 @@ app.component('employees-component', EmployeesComponent);
 app.component('activities-component', ActivitiesComponent);
 app.component('checklist-component', CheckListComponent);
 app.component('attendance-component', AttendanceComponent);
+app.component('bonuses-types-component', BonusesTypesComponent);
 
 
 app.mount('#app');

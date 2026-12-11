@@ -8,6 +8,13 @@ document.querySelectorAll('.menu-item').forEach(element => {
     });
 });
 
+document.querySelectorAll('.submenu-item.has-submenu > a').forEach(link => {
+    link.addEventListener('click', event => {
+        event.preventDefault();
+        link.parentElement.classList.toggle('open');
+    });
+});
+
 const load_active_shift = function() {
     $.get( "/api/shift_active", function( data ) {
         let shifts_name = '';
