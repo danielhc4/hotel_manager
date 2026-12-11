@@ -41,6 +41,7 @@ class ActivityController extends Controller
 			'weekdays'			=> ['nullable', 'json'],
 			'start_time'		=> ['nullable', 'date_format:H:i:s'],
 			'start_month'		=> ['nullable', 'integer'],
+			'is_active'			=> ['sometimes', 'boolean'],
 			'shifts_id'     	=> ['nullable', 'integer', 'exists:shifts,id'],
 			'employees_id'  	=> ['nullable', 'integer', 'exists:employees,id'],
 		]);

@@ -21,11 +21,9 @@ class LoadActivities extends Command
      */
     public function handle()
     {
-        $current_time = Carbon::createFromFormat('H:i:s', date('H:i:s'));
         $current_datetime = Carbon::now();
-        $bimestral_start_months = [1,3,5,7,9,11];
 
-        $activities = Activity::all();
+        $activities = Activity::where('is_active', true)->get();
         foreach($activities as $activity) {
 
             switch ($activity->frecuency) {
@@ -33,25 +31,22 @@ class LoadActivities extends Command
                     $this->registerActivityByTime($activity);
                 break;
                 case 'weekly':
-                    $start_week = now()->startOfWeek(Carbon::MONDAY)->toIso8601String();
-                    $end_week = now()->endOfWeek(Carbon::SUNDAY)->toIso8601String();
-                    $last_checklisted_activity = Checklist::where('created_at', '>=', $start_week)
-                    ->where('created_at', '<=', $end_week)
-                    ->where('activities_id', '=', $activity->id)->get();
-                    if($last_checklisted_activity->count() == 0) {
-                        if($activity->weekdays === null) {
+                    if($activity->weekdays === null) {
+                        // Sin días específicos: una vez por semana (lunes a domingo)
+                        $start_week = now()->startOfWeek(Carbon::MONDAY);
+                        $end_week = now()->endOfWeek(Carbon::SUNDAY);
+                        $is_listed_this_week = Checklist::where('created_at', '>=', $start_week)
+                        ->where('created_at', '<=', $end_week)
+                        ->where('activities_id', '=', $activity->id)->exists();
+                        if(!$is_listed_this_week) {
                             $this->registerActivityByTime($activity);
                         }
-                        else {
-                            $days = json_decode($activity->weekdays);
-                            foreach($days as $day) {
-                                if($day === $current_datetime->dayOfWeekIso) {
-                                    $this->registerActivityByTime($activity);
-                                }
-                            }
-                        }
                     }
-
+                    elseif(in_array($current_datetime->dayOfWeekIso, $this->weekdaysOf($activity), true)) {
+                        // Con días específicos: una vez en cada día marcado;
+                        // registerActivityByTime evita repetirla el mismo día
+                        $this->registerActivityByTime($activity);
+                    }
                 break;
                 case 'monthly':
                     $start_month = now()->startOfMonth();
@@ -70,124 +65,15 @@ class LoadActivities extends Command
                 break;
 
                 case 'bimonthly':
-                    $next_month = null;
-                    $previuos_month = null;
-                    $last_checklisted_activity = null;
-                    if(in_array(Carbon::now()->month, $bimestral_start_months)) {
-                        $next_month = Carbon::now()->addMonthNoOverflow();
-                    }
-                    else {
-                        $previuos_month = Carbon::now()->subMonthNoOverflow();
-                    }
-                    if($activity->start_month == null || in_array($activity->start_month, $bimestral_start_months)) {
-                        if($next_month !== null) {
-                            $last_checklisted_activity = Checklist::where('created_at', '>=', $current_datetime->startOfMonth())
-                            ->where('created_at', '<=', $next_month->endOfMonth())
-                            ->where('activities_id', '=', $activity->id)->get();
-                        }
-                        if($previuos_month !== null) {
-                            $last_checklisted_activity = Checklist::where('created_at', '>=', $previuos_month->startOfMonth())
-                            ->where('created_at', '<=', $current_datetime->endOfMonth())
-                            ->where('activities_id', '=', $activity->id)->get();
-                        }
-                        if($last_checklisted_activity->count() == 0) {
-                            $register_activity_to_checklist = new Checklist();
-                            $register_activity_to_checklist->activities_id = $activity->id;
-                            if($activity->employees_id !== null) {
-                                $register_activity_to_checklist->employees_id = $activity->employees_id;
-                            }
-                            $register_activity_to_checklist->save();
-                        }
-                    }
-                    else {
-                        if((Carbon::now()->month % $activity->start_month) == 0) {
-                            $start_bimonth = Carbon::now()->startOfMonth();
-                            $end_bimonth = $start_bimonth->copy()->addMonthNoOverflow()->endOfMonth();
-                            $last_checklisted_activity = Checklist::where('created_at', '>=', $start_bimonth)
-                            ->where('created_at', '<=', $end_bimonth)
-                            ->where('activities_id', '=', $activity->id)->get();
-                            if($last_checklisted_activity->count() == 0) {
-                                $register_activity_to_checklist = new Checklist();
-                                $register_activity_to_checklist->activities_id = $activity->id;
-                                if($activity->employees_id !== null) {
-                                    $register_activity_to_checklist->employees_id = $activity->employees_id;
-                                }
-                                $register_activity_to_checklist->save();
-                            }
-                        }
-                        else {
-                            $end_bimonth = Carbon::now()->endOfMonth();
-                            $start_bimonth = $end_bimonth->copy()->subMonthNoOverflow();
-                            $last_checklisted_activity = Checklist::where('created_at', '>=', $start_bimonth)
-                            ->where('created_at', '<=', $end_bimonth)
-                            ->where('activities_id', '=', $activity->id)->get();
-                            if($last_checklisted_activity->count() == 0) {
-                                $register_activity_to_checklist = new Checklist();
-                                $register_activity_to_checklist->activities_id = $activity->id;
-                                if($activity->employees_id !== null) {
-                                    $register_activity_to_checklist->employees_id = $activity->employees_id;
-                                }
-                                $register_activity_to_checklist->save();
-                            }
-                        }
-                    }
+                    // Bimestres a partir de start_month (sin start_month: ene-feb, mar-abr, ...)
+                    [$start_bimonth, $end_bimonth] = $this->currentPeriodRange((int) ($activity->start_month ?? 1), 2);
+                    $this->registerActivityIfNotListedBetween($activity, $start_bimonth, $end_bimonth);
                 break;
+
                 case 'semiannual':
-                    if($activity->start_month == null) {
-                        $start_semiannual = Carbon::create(now()->year, 1, 1)->startOfMonth();
-                        $end_semiannual = Carbon::create(now()->year, 6, 1)->endOfMonth();
-                        if(Carbon::now()->month >= 7 && Carbon::now()->month <= 12) {
-                            $start_semiannual = Carbon::create(now()->year, 7, 1)->startOfMonth();
-                            $end_semiannual = Carbon::create(now()->year, 12, 1)->endOfMonth();
-                        }
-                        $last_checklisted_activity_datetime = Checklist::where('created_at', '>=', $start_semiannual)
-                        ->where('created_at', '<=', $end_semiannual)
-                        ->where('activities_id', '=', $activity->id)->get();
-                        if($last_checklisted_activity_datetime->count() == 0) {
-                            $register_activity_to_checklist = new Checklist();
-                            $register_activity_to_checklist->activities_id = $activity->id;
-                            if($activity->employees_id !== null) {
-                                $register_activity_to_checklist->employees_id = $activity->employees_id;
-                            }
-                            $register_activity_to_checklist->save();
-                        }
-
-                    }
-                    else {
-
-                        $start_semiannual = Carbon::create(now()->year, $activity->start_month, 1)->startOfMonth();
-                        $end_semiannual = $start_semiannual->copy()->addMonths(5)->endOfMonth();
-
-                        if(Carbon::now()->month >= $start_semiannual->month && Carbon::now()->month <= $end_semiannual->month) {
-                            $last_checklisted_activity_datetime = Checklist::where('created_at', '>=', $start_semiannual)
-                            ->where('created_at', '<=', $end_semiannual)
-                            ->where('activities_id', '=', $activity->id)->get();
-
-                            if($last_checklisted_activity_datetime->count() == 0) {
-                                $register_activity_to_checklist = new Checklist();
-                                $register_activity_to_checklist->activities_id = $activity->id;
-                                if($activity->employees_id !== null) {
-                                    $register_activity_to_checklist->employees_id = $activity->employees_id;
-                                }
-                                $register_activity_to_checklist->save();
-                            }
-                        }
-                        else {
-                            $start_semiannual->addMonths(6);
-                            $end_semiannual->addMonths(6);
-                            $last_checklisted_activity_datetime = Checklist::where('created_at', '>=', $start_semiannual)
-                            ->where('created_at', '<=', $end_semiannual)
-                            ->where('activities_id', '=', $activity->id)->get();
-                            if($last_checklisted_activity_datetime->count() == 0) {
-                                $register_activity_to_checklist = new Checklist();
-                                $register_activity_to_checklist->activities_id = $activity->id;
-                                if($activity->employees_id !== null) {
-                                    $register_activity_to_checklist->employees_id = $activity->employees_id;
-                                }
-                                $register_activity_to_checklist->save();
-                            }
-                        }
-                    }
+                    // Semestres a partir de start_month (sin start_month: ene-jun y jul-dic)
+                    [$start_semiannual, $end_semiannual] = $this->currentPeriodRange((int) ($activity->start_month ?? 1), 6);
+                    $this->registerActivityIfNotListedBetween($activity, $start_semiannual, $end_semiannual);
                 break;
 
                 default:
@@ -198,6 +84,66 @@ class LoadActivities extends Command
         }
     }
 
+
+    /**
+     * Periodo de $periodMonths meses que contiene la fecha actual, para periodos que inician
+     * en $startMonth (y luego cada $periodMonths meses). Puede abarcar dos años,
+     * por ejemplo dic-ene en bimestres u oct-mar en semestres.
+     *
+     * @return array{0: Carbon, 1: Carbon} Inicio y fin del periodo
+     */
+    private function currentPeriodRange(int $startMonth, int $periodMonths, ?Carbon $now = null): array
+    {
+        $now = ($now ?? Carbon::now())->copy();
+        $monthsSincePeriodStart = ($now->month - $startMonth + 12) % $periodMonths;
+
+        $start = $now->startOfMonth()->subMonthsNoOverflow($monthsSincePeriodStart);
+        $end = $start->copy()->addMonthsNoOverflow($periodMonths - 1)->endOfMonth();
+
+        return [$start, $end];
+    }
+
+    /**
+     * Días de la semana (ISO: 1 = lunes … 7 = domingo) en que toca la actividad.
+     * Acepta números o texto ("1") y descarta valores inválidos.
+     *
+     * @return array<int, int>
+     */
+    private function weekdaysOf(Activity $activity): array
+    {
+        $days = is_array($activity->weekdays) ? $activity->weekdays : json_decode((string) $activity->weekdays, true);
+
+        if (! is_array($days)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            array_map('intval', $days),
+            fn (int $day): bool => $day >= 1 && $day <= 7
+        ));
+    }
+
+    /**
+     * Registra la actividad en la checklist si no tiene ningún registro entre $start y $end.
+     */
+    private function registerActivityIfNotListedBetween(Activity $activity, Carbon $start, Carbon $end): void
+    {
+        $is_listed = Checklist::where('created_at', '>=', $start)
+            ->where('created_at', '<=', $end)
+            ->where('activities_id', '=', $activity->id)
+            ->exists();
+
+        if ($is_listed) {
+            return;
+        }
+
+        $register_activity_to_checklist = new Checklist();
+        $register_activity_to_checklist->activities_id = $activity->id;
+        if ($activity->employees_id !== null) {
+            $register_activity_to_checklist->employees_id = $activity->employees_id;
+        }
+        $register_activity_to_checklist->save();
+    }
 
     private function registerActivityByTime(Activity $activity) {
         $current_time = Carbon::createFromFormat('!H:i:s', date('H:i:s'));
@@ -226,7 +172,7 @@ class LoadActivities extends Command
                 }
             }
             elseif($activity->shifts_id !== null) {
-                $activity_time = Carbon::createFromFormat('H:i:s', $activity->shift->entry);
+                $activity_time = Carbon::createFromFormat('!H:i:s', $activity->shift->entry);
                 if($current_time->gte($activity_time)) {
                     $register_activity_to_checklist = new Checklist();
                     $register_activity_to_checklist->activities_id = $activity->id;
