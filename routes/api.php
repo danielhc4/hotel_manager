@@ -51,6 +51,7 @@ Route::get('/checkList', [CheckListController::class, 'index']);
 Route::post('/checkList', [CheckListController::class, 'store']);
 Route::get('/checkList_today_notes', [CheckListController::class, 'todayNotes']);
 Route::get('/checkList_today', [CheckListController::class, 'getTodayActivities']);
+Route::get('/checkList_history', [CheckListController::class, 'history']);
 
 // Checklist notes
 Route::post('/checkListNotes', [ChecklistNotesController::class, 'store']);

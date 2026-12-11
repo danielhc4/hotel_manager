@@ -16,10 +16,9 @@
 		<!-- Menú de navegación -->
 		@include('navigation.sidebar')
 
-		<!--
-			TODO
-			Aquí se va a colocar el contenido del dashboard
-		-->
+		<div class="col-10 h-100 p-5 main" id="app">
+			<home-component></home-component>
+		</div>
 
 	</div>
 

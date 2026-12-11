@@ -203,7 +203,7 @@ const headers = {
 };
 
 onMounted(() => {
-    load_records();
+    setInterval(load_records(), 5000);
 });
 
 async function load_records() {
