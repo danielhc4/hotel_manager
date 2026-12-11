@@ -13,19 +13,17 @@ class EmployeeController extends Controller
 		if($request->wantsJson()) {
 			if($request->input('campo') !== null && $request->input('q') !== null ) {
 				$validated = $request->validate([
-					'campo' => ['required', 'in:departments_id,shifts_id,first_name,middle_name,paternal_surename,maternal_surename,phone'],
+					'campo' => ['required', 'in:departments_id,first_name,middle_name,paternal_surename,maternal_surename,phone'],
 					'q'     => ['required', 'string'],
 				]);
 				$employees = Employee::with([
-					'department',
-					'shift'
+					'department'
 				])->where($validated['campo'], '=', $validated['q'])->get();
 				return response()->json($employees);
 			}
 			else {
 				$employees = Employee::with([
-					'department',
-					'shift'
+					'department'
 				])->get();
 				return response()->json($employees);
 			}
@@ -36,8 +34,7 @@ class EmployeeController extends Controller
 
 	public function show(Request $request, int $id) {
 		$employee = Employee::with([
-			'department',
-			'shift'
+			'department'
 		])->find($id);
 
 		if($request->wantsJson()) {
@@ -59,16 +56,16 @@ class EmployeeController extends Controller
 			'maternal_surename' 	=> ['required', 'string', 'max:256'],
 			'company_employee_id'	=> ['nullable', 'string', 'max:20'],
 			'departments_id'    	=> ['required', 'integer', 'exists:departments,id'],
-			'shifts_id'         	=> ['required', 'integer', 'exists:shifts,id'],
 			'phone'             	=> ['required', 'string', 'digits:10'],
 			'address'           	=> ['nullable', 'string', 'max:256'],
 			'state'             	=> ['required', Rule::in(['ACTIVE', 'ON_VACATIONS', 'ABSENT'])],
+			'salary'            	=> ['nullable', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
+			...$this->scheduleRules(),
 		]);
 		$employee = Employee::find($validated['id']);
 		$employee->update($validated);
 		$employee2 = Employee::with([
-			'department',
-			'shift'
+			'department'
 		])->findOrFail($validated['id']);
 		return response()->json($employee2, 200);
 	}
@@ -81,10 +78,11 @@ class EmployeeController extends Controller
 			'maternal_surename' => ['required', 'string', 'max:256'],
 			'company_employee_id'	=> ['nullable', 'string', 'max:20'],
 			'departments_id'    => ['required', 'integer', 'exists:departments,id'],
-			'shifts_id'         => ['required', 'integer', 'exists:shifts,id'],
 			'phone'             => ['required', 'string', 'digits:10'],
 			'address'           => ['nullable', 'string', 'max:256'],
 			'state'             => ['required', Rule::in(['ACTIVE', 'ON_VACATIONS', 'ABSENT'])],
+			'salary'            => ['nullable', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
+			...$this->scheduleRules(),
 		]);
 		$employee = Employee::create($validated);
 		return response()->json($employee, 200);
@@ -93,6 +91,20 @@ class EmployeeController extends Controller
 	public function destroy(Employee $employee) {
 		$employee->delete();
 		return response()->noContent();
+	}
+
+	/**
+	 * Reglas de validación para el horario semanal (<dia>_entry / <dia>_ending).
+	 * Acepta HH:MM (input type="time") y HH:MM:SS (lo que devuelve MySQL).
+	 * Si el campo no se envía, la BD aplica su default (00:00:00).
+	 */
+	private function scheduleRules(): array {
+		$rules = [];
+		foreach (['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as $day) {
+			$rules["{$day}_entry"]  = ['sometimes', 'date_format:H:i,H:i:s'];
+			$rules["{$day}_ending"] = ['sometimes', 'date_format:H:i,H:i:s'];
+		}
+		return $rules;
 	}
 
 }

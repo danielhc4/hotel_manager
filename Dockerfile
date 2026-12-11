@@ -68,6 +68,8 @@ RUN mkdir -p \
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
+COPY docker/crontab /etc/crontabs/root
+
 ENTRYPOINT ["entrypoint.sh"]
 
 # Etapa 4: servidor web

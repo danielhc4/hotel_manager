@@ -8,6 +8,7 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\CheckListController;
+use App\Http\Controllers\ChecklistNotesController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -48,6 +49,12 @@ Route::get('/activities_grouped', [ActivityController::class, 'activitiesGrouped
 Route::get('/checkList', [CheckListController::class, 'index']);
 Route::post('/checkList', [CheckListController::class, 'store']);
 Route::get('/checkList_today_notes', [CheckListController::class, 'todayNotes']);
+Route::get('/checkList_today', [CheckListController::class, 'getTodayActivities']);
+
+// Checklist notes
+Route::post('/checkListNotes', [ChecklistNotesController::class, 'store']);
+Route::get('/checkListNotes/{checklist}', [ChecklistNotesController::class, 'findByActivity']);
+
 
 // Attendance
 Route::post('/attendance', [AttendanceController::class, 'store']);

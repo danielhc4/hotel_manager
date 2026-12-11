@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\ChecklistNotes;
+use App\Models\Checklist;
 
 class ChecklistNotesController extends Controller
 {
@@ -30,14 +32,19 @@ class ChecklistNotesController extends Controller
         }
         return view('checklist');
     }
-
+    */
     public function store(Request $request) {
         $validated = $request->validate([
-            'activities_id'     => ['required', 'integer'],
-            'notes'             => ['required', 'string'],
+            'checklist_id'     => ['required', 'integer'],
+            'note'             => ['required', 'string'],
         ]);
-        $checklist = Checklist::create($validated);
+        $checklist = ChecklistNotes::create($validated);
         return response()->json($checklist, 200);
     }
-    */
+
+    public function findByActivity(Checklist $checklist) {
+        $checklistNotes = ChecklistNotes::where('checklist_id', '=',  $checklist['id'])->get();
+        return response()->json($checklistNotes, 200);
+    }
+
 }
