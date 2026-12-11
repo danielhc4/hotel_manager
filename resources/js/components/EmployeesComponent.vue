@@ -20,10 +20,10 @@
 							<tr>
 								<th scope="col" class="text-left">Nombre</th>
 								<th scope="col" class="text-left">Departamento</th>
-								<th scope="col" class="text-left">Turno</th>
 								<th scope="col" class="text-left">No. Empleado</th>
 								<th scope="col" class="text-left">Teléfono</th>
 								<th scope="col" class="text-left">Dirección</th>
+								<th scope="col" class="text-left">Salario</th>
 								<th scope="col" class="text-left">Estado</th>
 								<th scope="col" class="text-left">Acciones</th>
 							</tr>
@@ -41,10 +41,10 @@
 									</div>
 								</td>
 								<td><span class="badge rounded-pill border hm-table-badge hm-table-badge-color-sort">{{ registro.department.name }}</span></td>
-								<td><span class="hm-table-text-mutted">{{ registro.shift.name }}</span></td>
 								<td>{{ registro.company_employee_id }}</td>
 								<td>{{ registro.phone }}</td>
 								<td>{{ registro.address }}</td>
+								<td>{{ format_salary(registro.salary) }}</td>
 								<td>
 									<span v-if="registro.state == 'ACTIVE'" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge active"></span> Activo</span>
 									<span v-else-if="registro.state == 'ON_VACATIONS'" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge on-vacations"></span> Vacaciones</span>
@@ -126,14 +126,8 @@
 							</div>
 							<div class="col-6">
 								<div class="mb-3">
-									<label for="add_employee_shift" class="form-label">Turno</label>
-									<div id="add_employee_shift" class="hm-select-wrap">
-										<select class="form-select" v-model="form_add.shifts_id">
-											<option selected :value="null">Selecciona turno</option>
-											<option v-for="shift in shifts" :value="shift.id">{{ shift.name }}</option>
-										</select>
-										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
-									</div>
+									<label for="add_employee_company_id" class="form-label">ID Empleado</label>
+									<input type="tel" pattern="[0-9]{3,10}" id="add_employee_company_id" class="form-control hm-input" placeholder="Ej. 0000123" v-model="form_add.company_employee_id">
 								</div>
 							</div>
 						</div>
@@ -154,9 +148,38 @@
 						<div class="row">
 							<div class="col-6">
 								<div class="mb-3">
-									<label for="add_employee_company_id" class="form-label">ID Empleado</label>
-									<input type="tel" pattern="[0-9]{10}" id="add_employee_company_id" class="form-control hm-input" placeholder="Ej. 0000123" v-model="form_add.company_employee_id">
+									<label for="add_employee_salary" class="form-label">Salario</label>
+									<input type="number" min="0" step="0.01" id="add_employee_salary" class="form-control hm-input" placeholder="Ej. 12500.00" v-model="form_add.salary">
 								</div>
+							</div>
+						</div>
+						<div class="row">
+							<div class="col-12">
+						<div class="mb-3">
+							<div class="d-flex justify-content-between align-items-center mb-2">
+								<label class="form-label mb-0">Horario semanal</label>
+								<button type="button" class="btn btn-sm hm-button-oak" @click="copy_monday_to_weekdays(form_add)">Copiar lunes a Lun–Vie</button>
+							</div>
+							<div class="table-responsive">
+								<table class="table table-sm align-middle mb-0">
+									<thead>
+										<tr>
+											<th scope="col" class="text-left">Día</th>
+											<th scope="col" class="text-left">Entrada</th>
+											<th scope="col" class="text-left">Salida</th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr v-for="day in week_days" :key="day.key">
+											<td>{{ day.label }}</td>
+											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Entrada ' + day.label" v-model="form_add[day.key + '_entry']"></td>
+											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Salida ' + day.label" v-model="form_add[day.key + '_ending']"></td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+							<div class="form-text">00:00 – 00:00 se interpreta como día de descanso.</div>
+						</div>
 							</div>
 						</div>
 					</div>
@@ -208,7 +231,7 @@
 							</div>
 						</div>
 						<div class="row">
-							<div class="col-4">
+							<div class="col-6">
 								<div class="mb-3">
 									<label for="edit_employee_department" class="form-label">Departamento</label>
 									<div class="hm-select-wrap">
@@ -220,19 +243,7 @@
 									</div>
 								</div>
 							</div>
-							<div class="col-4">
-								<div class="mb-3">
-									<label for="edit_employee_shift" class="form-label">Turno</label>
-									<div class="hm-select-wrap">
-										<select id="edit_employee_shift" class="form-select" v-model="form_edit.shifts_id">
-											<option selected :value="null">Selecciona turno</option>
-											<option v-for="shift in shifts" :value="shift.id">{{ shift.name }}</option>
-										</select>
-										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
-									</div>
-								</div>
-							</div>
-							<div class="col-4">
+							<div class="col-6">
 								<div class="mb-3">
 									<label for="edit_employee_state" class="form-label">Estado</label>
 									<div class="hm-select-wrap">
@@ -267,6 +278,41 @@
 									<label for="edit_employee_company_id" class="form-label">ID Empleado</label>
 									<input id="edit_employee_company_id" type="text" class="form-control hm-input" placeholder="Ej. 0000123" v-model="form_edit.company_employee_id">
 								</div>
+							</div>
+							<div class="col-6">
+								<div class="mb-3">
+									<label for="edit_employee_salary" class="form-label">Salario</label>
+									<input type="number" min="0" step="0.01" id="edit_employee_salary" class="form-control hm-input" placeholder="Ej. 12500.00" v-model="form_edit.salary">
+								</div>
+							</div>
+						</div>
+						<div class="row">
+							<div class="col-12">
+						<div class="mb-3">
+							<div class="d-flex justify-content-between align-items-center mb-2">
+								<label class="form-label mb-0">Horario semanal</label>
+								<button type="button" class="btn btn-sm hm-button-oak" @click="copy_monday_to_weekdays(form_edit)">Copiar lunes a Lun–Vie</button>
+							</div>
+							<div class="table-responsive">
+								<table class="table table-sm align-middle mb-0">
+									<thead>
+										<tr>
+											<th scope="col" class="text-left">Día</th>
+											<th scope="col" class="text-left">Entrada</th>
+											<th scope="col" class="text-left">Salida</th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr v-for="day in week_days" :key="day.key">
+											<td>{{ day.label }}</td>
+											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Entrada ' + day.label" v-model="form_edit[day.key + '_entry']"></td>
+											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Salida ' + day.label" v-model="form_edit[day.key + '_ending']"></td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+							<div class="form-text">00:00 – 00:00 se interpreta como día de descanso.</div>
+						</div>
 							</div>
 						</div>
 					</div>
@@ -309,9 +355,30 @@ import { ref, onMounted, toRaw, reactive } from 'vue';
 const registros = ref([]);
 const form_delete = ref({});
 const departments = ref([]);
-const shifts = ref([]);
 const form_edit = ref({});
 const erroresValidacion = ref({});
+
+const week_days = [
+	{ key: 'monday', label: 'Lunes' },
+	{ key: 'tuesday', label: 'Martes' },
+	{ key: 'wednesday', label: 'Miércoles' },
+	{ key: 'thursday', label: 'Jueves' },
+	{ key: 'friday', label: 'Viernes' },
+	{ key: 'saturday', label: 'Sábado' },
+	{ key: 'sunday', label: 'Domingo' }
+];
+
+// Genera monday_entry, monday_ending, tuesday_entry, ... con valor por defecto 00:00
+const getInitialSchedule = () => Object.fromEntries(
+	week_days.flatMap(({ key }) => [[`${key}_entry`, '00:00'], [`${key}_ending`, '00:00']])
+);
+
+// MySQL devuelve HH:MM:SS; <input type="time"> trabaja con HH:MM
+const toInputTime = (value) => value ? value.slice(0, 5) : '00:00';
+
+// Muestra el salario como moneda (ej. $12,500.00); si no hay salario capturado muestra un guion
+const salary_formatter = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+const format_salary = (value) => (value === null || value === undefined || value === '') ? '—' : salary_formatter.format(Number(value));
 
 const getInitialForm = () => ({
 	first_name: null,
@@ -320,10 +387,11 @@ const getInitialForm = () => ({
 	maternal_surename: null,
 	company_employee_id: null,
 	departments_id: null,
-	shifts_id: null,
 	phone: null,
 	address: null,
-	state: 'ACTIVE'
+	state: 'ACTIVE',
+	salary: null,
+	...getInitialSchedule()
 });
 
 const form_add = reactive(getInitialForm());
@@ -335,7 +403,6 @@ const headers = {
 onMounted(async () => {
 	load_records();
 	get_departments();
-	get_shifts();
 });
 
 async function load_records () {
@@ -345,12 +412,26 @@ async function load_records () {
 
 function clear_form() {
 	Object.assign(form_add, getInitialForm());
-	Object.assign(form_edit, getInitialForm());
-	Object.assign(form_delete, getInitialForm());
+	form_edit.value = getInitialForm();
+	form_delete.value = {};
 };
 
 function editar(registro) {
-	form_edit.value = structuredClone(toRaw(registro));
+	const copia = structuredClone(toRaw(registro));
+	week_days.forEach(({ key }) => {
+		console.log(copia[`${key}_entry`]);
+		copia[`${key}_entry`] = toInputTime(copia[`${key}_entry`]);
+		copia[`${key}_ending`] = toInputTime(copia[`${key}_ending`]);
+	});
+	form_edit.value = copia;
+};
+
+// Copia la entrada/salida del lunes a martes-viernes
+function copy_monday_to_weekdays(form) {
+	['tuesday', 'wednesday', 'thursday', 'friday'].forEach((day) => {
+		form[`${day}_entry`] = form.monday_entry;
+		form[`${day}_ending`] = form.monday_ending;
+	});
 };
 
 function eliminar(registro) {
@@ -360,11 +441,6 @@ function eliminar(registro) {
 const get_departments = async () => {
 	const response = await axios.get('/api/departments', headers);
 	departments.value = response.data;
-};
-
-const get_shifts = async () => {
-	const response = await axios.get('/api/shifts', headers);
-	shifts.value = response.data;
 };
 
 const fadd = async () => {
@@ -448,7 +524,7 @@ const fedit = async () => {
 		const errorModal = new bootstrap.Modal('#modal-error', options);
 		errorModal.show();
 	}
-	Object.assign(form_edit, getInitialForm());
+	form_edit.value = getInitialForm();
 };
 
 const fdelete = async () => {
@@ -500,6 +576,6 @@ const fdelete = async () => {
 			console.error('Error inesperado:', error.message)
 		}
 	}
-	Object.assign(form_delete, getInitialForm());
+	form_delete.value = {};
 };
 </script>

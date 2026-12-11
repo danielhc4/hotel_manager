@@ -53,6 +53,7 @@ Route::get('/checkList_today', [CheckListController::class, 'getTodayActivities'
 
 // Checklist notes
 Route::post('/checkListNotes', [ChecklistNotesController::class, 'store']);
+Route::get('/checkListNotes/{checklist}', [ChecklistNotesController::class, 'findByActivity']);
 
 
 // Attendance

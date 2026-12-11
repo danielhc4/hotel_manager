@@ -192,7 +192,6 @@ onMounted(() => {
 async function load_records() {
     try {
         const { data } = await axios.get('/api/checkList_today', headers);
-        console.log(data);
         records.value = data;
     } catch (error) {
         console.error('Error al cargar las actividades:', error);
@@ -253,18 +252,34 @@ function do_activity(activity) {
     form_add.checklist_id = activity.checklist_id;
 }
 
-function view_notes(activity) {
+const view_notes = async (activity) => {
+
+    const { data } = await axios.get(`/api/checkListNotes/${activity.checklist_id}`, headers);
+
+    console.log(data);
+
     actividad.value = activity;
     form_add.activities_id = activity.activities_id;
 
+
+
+    for(let i = 0; i < data.length; i++) {
+        data[i].note;
+        const date = new Date(data[i].created_at);
+        return `${date.toLocaleString('es-MX')}\n${data[i].notes}\n--------------------`;
+    }
+
+    notas_actividad.value = 'dfsdfsdf';
+
+/*
     const activityNotes = notes.value.filter(
         note => note.activities_id == activity.activities_id
     );
 
     notas_actividad.value = activityNotes.map(note => {
-        const date = new Date(note.created_at);
-        return `${date.toLocaleString('es-MX')}\n${note.notes}\n--------------------`;
+        
     }).join('\n');
+*/
 }
 
 const save_activity_do = async () => {

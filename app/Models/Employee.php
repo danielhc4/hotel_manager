@@ -22,17 +22,24 @@ class Employee extends Model
         'maternal_surename',
         'company_employee_id',
         'departments_id',
-        'shifts_id',
         'phone',
         'address',
-        'state'
+        'state',
+        'salary',
+        'monday_entry',    'monday_ending',
+        'tuesday_entry',   'tuesday_ending',
+        'wednesday_entry', 'wednesday_ending',
+        'thursday_entry',  'thursday_ending',
+        'friday_entry',    'friday_ending',
+        'saturday_entry',  'saturday_ending',
+        'sunday_entry',    'sunday_ending',
+    ];
+
+    protected $casts = [
+        'salary' => 'decimal:2',
     ];
 
     public function department() {
         return $this->belongsTo(Department::class, 'departments_id');
-    }
-
-    public function shift() {
-        return $this->belongsTo(Shift::class, 'shifts_id');
     }
 }
