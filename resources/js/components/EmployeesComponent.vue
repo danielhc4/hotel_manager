@@ -51,6 +51,12 @@
 									<span v-else class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge absent"></span> Ausente</span>
 								</td>
 								<td class="d-flex">
+									<button @click="ver(registro)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#view-modal" title="Ver empleado">
+										<svg viewBox="0 0 24 24">
+											<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+											<circle cx="12" cy="12" r="3"></circle>
+										</svg>
+									</button>
 									<button @click="editar(registro)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#edit-modal">
 										<svg viewBox="0 0 24 24">
 											<path d="M12 20h9"></path>
@@ -68,6 +74,86 @@
 							</tr>
 						</tbody>
 					</table>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Modal View -->
+	<div class="modal " id="view-modal" tabindex="-1">
+		<div class="modal-dialog modal-lg">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h1 class="modal-title fs-5">Datos del empleado</h1>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @click="clear_form()"></button>
+				</div>
+				<div class="modal-body" v-if="form_view.id">
+					<div class="mb-4">
+						<b>{{ form_view.first_name }} {{ form_view.middle_name }} {{ form_view.paternal_surename }} {{ form_view.maternal_surename }}</b>
+					</div>
+					<div class="row">
+						<div class="col-6 mb-3">
+							<div class="form-label text-secondary mb-1">Departamento</div>
+							<div>{{ form_view.department?.name ?? '—' }}</div>
+						</div>
+						<div class="col-6 mb-3">
+							<div class="form-label text-secondary mb-1">Estado</div>
+							<span v-if="form_view.state == 'ACTIVE'" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge active"></span> Activo</span>
+							<span v-else-if="form_view.state == 'ON_VACATIONS'" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge on-vacations"></span> Vacaciones</span>
+							<span v-else class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge absent"></span> Ausente</span>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-6 mb-3">
+							<div class="form-label text-secondary mb-1">No. Empleado</div>
+							<div>{{ form_view.company_employee_id || '—' }}</div>
+						</div>
+						<div class="col-6 mb-3">
+							<div class="form-label text-secondary mb-1">Teléfono</div>
+							<div>{{ form_view.phone || '—' }}</div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-6 mb-3">
+							<div class="form-label text-secondary mb-1">Dirección</div>
+							<div>{{ form_view.address || '—' }}</div>
+						</div>
+						<div class="col-6 mb-3">
+							<div class="form-label text-secondary mb-1">Salario</div>
+							<div>{{ format_salary(form_view.salary) }}</div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-12">
+							<div class="form-label text-secondary mb-2">Horario semanal</div>
+							<div class="table-responsive">
+								<table class="table table-sm align-middle mb-0">
+									<thead>
+										<tr>
+											<th scope="col" class="text-left">Día</th>
+											<th scope="col" class="text-left">Entrada</th>
+											<th scope="col" class="text-left">Salida</th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr v-for="day in week_days" :key="day.key">
+											<td>{{ day.label }}</td>
+											<template v-if="is_rest_day(form_view, day.key)">
+												<td colspan="2" class="text-secondary">Descanso</td>
+											</template>
+											<template v-else>
+												<td>{{ toInputTime(form_view[day.key + '_entry']) }}</td>
+												<td>{{ toInputTime(form_view[day.key + '_ending']) }}</td>
+											</template>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn hm-button-coral" data-bs-dismiss="modal" @click="clear_form()">Cerrar</button>
 				</div>
 			</div>
 		</div>
@@ -354,6 +440,7 @@ import { ref, onMounted, toRaw, reactive } from 'vue';
 
 const registros = ref([]);
 const form_delete = ref({});
+const form_view = ref({});
 const departments = ref([]);
 const form_edit = ref({});
 const erroresValidacion = ref({});
@@ -414,7 +501,15 @@ function clear_form() {
 	Object.assign(form_add, getInitialForm());
 	form_edit.value = getInitialForm();
 	form_delete.value = {};
+	form_view.value = {};
 };
+
+function ver(registro) {
+	form_view.value = structuredClone(toRaw(registro));
+};
+
+// 00:00 – 00:00 se interpreta como día de descanso
+const is_rest_day = (employee, day) => toInputTime(employee[`${day}_entry`]) === '00:00' && toInputTime(employee[`${day}_ending`]) === '00:00';
 
 function editar(registro) {
 	const copia = structuredClone(toRaw(registro));

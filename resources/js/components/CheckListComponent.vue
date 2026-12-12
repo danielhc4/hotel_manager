@@ -1,53 +1,95 @@
 <template>
 
-    <div class="row">
+    <div class="row h-100">
         <div class="col-12 h-100">
-            <div class="card rounded-4 mb-5">
+            <div class="card rounded-4 h-100">
                 <div class="card-body">
-                    <table class="table hm-table mb-5">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h5 class="card-title">Checklist del día</h5>
+                        </div>
+                    </div>
+                    <div class="row g-3 align-items-end mb-3">
+                        <div class="col-12 col-md-3">
+                            <label for="filter_frequency" class="form-label">Frecuencia</label>
+                            <div class="hm-select-wrap">
+                                <select id="filter_frequency" class="form-select" v-model="filters.frequency">
+                                    <option :value="null">Todas</option>
+                                    <option v-for="frequency in frequency_options" :key="frequency" :value="frequency">{{ format_frequency(frequency) }}</option>
+                                </select>
+                                <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label for="filter_employee" class="form-label">Responsable</label>
+                            <div class="hm-select-wrap">
+                                <select id="filter_employee" class="form-select" v-model="filters.employee">
+                                    <option :value="null">Todos</option>
+                                    <option value="general">General</option>
+                                    <option v-for="employee in employee_options" :key="employee.id" :value="employee.id">{{ employee.name }}</option>
+                                </select>
+                                <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label for="filter_status" class="form-label">Estado</label>
+                            <div class="hm-select-wrap">
+                                <select id="filter_status" class="form-select" v-model="filters.status">
+                                    <option :value="null">Todos</option>
+                                    <option value="pending">Pendiente</option>
+                                    <option value="delayed">Atrasada</option>
+                                    <option value="performed">Realizada</option>
+                                    <option v-if="filters.show_scheduled" value="scheduled">Programada</option>
+                                </select>
+                                <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-3 d-flex gap-2">
+                            <button type="button" class="btn" :class="filters.show_scheduled ? 'hm-button-oak' : 'hm-button-cream'" :aria-pressed="filters.show_scheduled" @click="toggle_scheduled()" title="Incluir actividades con recordatorio a una fecha y hora futuras">
+                                {{ filters.show_scheduled ? 'Ocultar programadas' : 'Ver programadas' }}
+                            </button>
+                            <button type="button" class="btn hm-button-coral" :disabled="!has_active_filters" @click="clear_filters()">
+                                Limpiar filtros
+                            </button>
+                        </div>
+                    </div>
+                    <table class="table hm-table">
                         <thead>
                             <tr>
                                 <th scope="col" class="text-left">Actividad</th>
                                 <th scope="col" class="text-left">Frecuencia</th>
                                 <th scope="col" class="text-left">Descripción</th>
                                 <th scope="col" class="text-left">Responsable</th>
-                                <th scope="col" class="text-left">En tiempo</th>
-                                <th scope="col" class="text-left">Registrar</th>
+                                <th scope="col" class="text-left">Estado</th>
+                                <th scope="col" class="text-left">Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="activity in active_records" :key="activity.checklist_id" :class="{ 'hm-table-row-disable-bg': activity.checklist_performed}">
-                                <td>{{ activity.activities_name }}</td>
+                            <tr v-for="activity in filtered_records" :key="activity.checklist_id" :class="{ 'hm-table-row-disable-bg': activity.checklist_performed == 1 }">
+                                <td><span class="hm-table-text-dark-bold">{{ activity.activities_name }}</span></td>
                                 <td>
-                                    <span class="badge hm-table-badge hm-table-badge-color-oak">
-                                        {{ format_frequency(activity.activities_frecuency) }}
-                                    </span>
-                                    <small v-if="activity.activities_start_time" class="d-block mt-1">
-                                        {{ activity.activities_start_time }}
-                                    </small>
-                                    <small v-else-if="activity.shifts_entry" class="d-block mt-1">
-                                        {{ activity.shifts_entry }}
+                                    <span class="badge rounded-pill border hm-table-badge hm-table-badge-color-sort">{{ format_frequency(activity.activities_frecuency) }}</span>
+                                    <small v-if="activity.activities_start_time || activity.shifts_entry" class="d-block mt-1 text-secondary">
+                                        {{ (activity.activities_start_time || activity.shifts_entry).slice(0, 5) }}
                                     </small>
                                 </td>
                                 <td>{{ activity.activities_description }}</td>
                                 <td>
-                                    <span v-if="activity.activities_employees_id == null" class="badge hm-table-badge hm-table-badge-color-gold">
-                                        Actividad General
-                                    </span>
-                                    <span v-else class="badge hm-table-badge hm-table-badge-color-oak">
-                                        {{ employee_name(activity) }}
-                                    </span>
+                                    <div v-if="activity.activities_employees_id != null" class="hm-table-cell">
+                                        <div class="hm-avatar">
+                                            {{ employee_initials(activity) }}
+                                        </div>
+                                        <div class="hm-info">
+                                            {{ employee_name(activity) }}
+                                        </div>
+                                    </div>
+                                    <span v-else class="text-secondary">General</span>
                                 </td>
                                 <td>
-                                    <span v-if="activity.checklist_performed == 1" class="badge hm-table-badge hm-table-badge-color-oak">
-                                        Realizada
-                                    </span>
-                                    <span v-else-if="activity.checklist_performed == 0 && activity.checklist_deleyed == 0" class="badge hm-table-badge hm-table-badge-color-oak">
-                                        En tiempo
-                                    </span>
-                                    <span v-else-if="activity.checklist_performed == 0 && activity.checklist_deleyed == 1" class="badge hm-table-badge hm-table-badge-color-coral">
-                                        Atrasada {{ daysdiff(activity) }} día/s
-                                    </span>
+                                    <span v-if="is_scheduled(activity)" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge"></span> Programada {{ format_reminder(activity) }}</span>
+                                    <span v-else-if="activity.checklist_performed == 1" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge active"></span> Realizada</span>
+                                    <span v-else-if="activity.checklist_deleyed == 1" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge absent"></span> Atrasada {{ daysdiff(activity) }} día/s</span>
+                                    <span v-else class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge on-vacations"></span> Pendiente</span>
                                 </td>
                                 <td class="d-flex">
                                     <button @click="do_activity(activity)" type="button" :disabled="activity.checklist_performed == 1" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#do-activity-modal" title="Registrar actividad">
@@ -55,7 +97,12 @@
                                             <path d="M20 6L9 17l-5-5"></path>
                                         </svg>
                                     </button>
-
+                                    <button @click="open_reminder(activity)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#reminder-modal" :title="activity.checklist_reminder ? 'Cambiar recordatorio' : 'Programar recordatorio'">
+                                        <svg viewBox="0 0 24 24">
+                                            <circle cx="12" cy="12" r="9"></circle>
+                                            <path d="M12 7v5l3 2"></path>
+                                        </svg>
+                                    </button>
                                     <button @click="view_notes(activity)" type="button" :disabled="activity.checklist_performed != 1" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#notes-modal" title="Ver notas">
                                         <svg viewBox="0 0 24 24">
                                             <path d="M12 20h9"></path>
@@ -64,11 +111,11 @@
                                     </button>
                                 </td>
                             </tr>
-
                             <tr v-if="active_records.length === 0">
-                                <td colspan="5" class="text-center">
-                                    No hay actividades registradas para hoy.
-                                </td>
+                                <td colspan="6" class="text-center text-secondary">No hay actividades registradas para hoy</td>
+                            </tr>
+                            <tr v-else-if="filtered_records.length === 0">
+                                <td colspan="6" class="text-center text-secondary">Ninguna actividad coincide con los filtros seleccionados</td>
                             </tr>
                         </tbody>
                     </table>
@@ -167,10 +214,75 @@
         </div>
     </div>
 
+    <!-- Modal para programar recordatorio -->
+    <div class="modal" id="reminder-modal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form @submit.prevent="save_reminder">
+                    <div class="modal-header">
+                        <h1 class="modal-title fs-5">{{ actividad.checklist_reminder ? 'Cambiar recordatorio' : 'Programar recordatorio' }}</h1>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @click="clear_reminder_form()"></button>
+                    </div>
+
+                    <div class="modal-body">
+                        <div class="d-flex">
+                            <div class="w-75 me-3 mb-3">
+                                <input type="text" class="form-control hm-input" :value="actividad.activities_name || ''" disabled>
+                            </div>
+                            <div class="w-25 mb-3">
+                                <input type="text" class="form-control hm-input" :value="format_frequency(actividad.activities_frecuency)" disabled>
+                            </div>
+                        </div>
+
+                        <p v-if="cargando_ventana" class="text-secondary mb-0">Cargando...</p>
+
+                        <p v-else-if="ventana_recordatorio && !ventana_recordatorio.available" class="text-secondary mb-0">
+                            Ya no queda tiempo en el periodo actual de esta actividad para programar un recordatorio.
+                        </p>
+
+                        <template v-else-if="ventana_recordatorio">
+                            <p v-if="actividad.checklist_reminder" class="text-secondary">
+                                Recordatorio actual: {{ format_reminder(actividad) }}
+                            </p>
+
+                            <!-- Actividades diarias: solo se elige la hora, dentro del día actual -->
+                            <template v-if="es_diaria">
+                                <label for="reminder_time" class="form-label">Hora del recordatorio ({{ format_window_date(ventana_recordatorio.min) }})</label>
+                                <input id="reminder_time" type="time" class="form-control hm-input" v-model="reminder_time"
+                                    :min="ventana_recordatorio.min.slice(11)" :max="ventana_recordatorio.max.slice(11)" required>
+                            </template>
+
+                            <template v-else>
+                                <label for="reminder_datetime" class="form-label">Fecha y hora del recordatorio</label>
+                                <input id="reminder_datetime" type="datetime-local" class="form-control hm-input" v-model="reminder_datetime"
+                                    :min="ventana_recordatorio.min" :max="ventana_recordatorio.max" required>
+                            </template>
+
+                            <div class="form-text">
+                                Disponible del {{ format_window_date(ventana_recordatorio.min, true) }} al {{ format_window_date(ventana_recordatorio.max, true) }}
+                            </div>
+                        </template>
+
+                        <div v-if="error_recordatorio" class="form-text text-danger">{{ error_recordatorio }}</div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn hm-button-coral" data-bs-dismiss="modal" @click="clear_reminder_form()">
+                            Cerrar
+                        </button>
+                        <button type="submit" class="btn hm-button-oak" :disabled="guardando_recordatorio || !ventana_recordatorio?.available">
+                            {{ guardando_recordatorio ? 'Guardando...' : 'Guardar' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
 </template>
 
 <script setup>
-import { ref, computed, onMounted, reactive } from 'vue';
+import { ref, computed, onMounted, onUnmounted, reactive } from 'vue';
 
 const props = defineProps({
     assetUrl: {
@@ -186,8 +298,109 @@ const getInitialForm = () => ({
 
 const records = ref([]);
 
-// Oculta las actividades deshabilitadas (is_active = 0)
-const active_records = computed(() => records.value.filter(activity => activity.activities_is_active != 0));
+// Fecha y hora actual; se actualiza al llegar cada recordatorio para que la actividad reaparezca sin recargar
+const now = ref(new Date());
+
+// Cada cuánto se vuelven a pedir los datos para detectar recordatorios creados o cambiados después de abrir la página
+const REFRESH_INTERVAL_MS = 60000;
+// setTimeout no admite esperas mayores a ~24.8 días
+const MAX_TIMEOUT_MS = 2147483647;
+
+let refresh_interval = null;
+let reminder_timeout = null;
+let request_sequence = 0;
+
+// El recordatorio llega como "YYYY-MM-DD HH:MM:SS"; se reemplaza el espacio para que Date lo interprete como hora local
+const to_date = (value) => new Date(value.replace(' ', 'T'));
+
+const is_reminder_due = (activity) => activity.checklist_reminder == null
+    || to_date(activity.checklist_reminder) <= now.value;
+
+const is_scheduled = (activity) => !is_reminder_due(activity);
+
+const getInitialFilters = () => ({
+    frequency: null,
+    employee: null,
+    status: null,
+    show_scheduled: false,
+});
+
+const filters = reactive(getInitialFilters());
+
+// Oculta las actividades deshabilitadas (is_active = 0) y, salvo que se pidan, las que tienen un recordatorio que aún no llega
+const active_records = computed(() => records.value.filter(activity => activity.activities_is_active != 0
+    && (filters.show_scheduled || is_reminder_due(activity))));
+
+const FREQUENCY_ORDER = ['daily', 'weekly', 'monthly', 'bimonthly', 'quarterly', 'semiannual', 'annual'];
+
+// Frecuencias presentes en las actividades de hoy, en orden de menor a mayor periodo
+const frequency_options = computed(() => [...new Set(active_records.value.map(activity => activity.activities_frecuency).filter(Boolean))]
+    .sort((a, b) => FREQUENCY_ORDER.indexOf(a) - FREQUENCY_ORDER.indexOf(b)));
+
+// Responsables presentes en las actividades de hoy, ordenados por nombre
+const employee_options = computed(() => {
+    const employees = new Map();
+    active_records.value
+        .filter(activity => activity.activities_employees_id != null)
+        .forEach(activity => employees.set(activity.activities_employees_id, employee_name(activity)));
+
+    return [...employees]
+        .map(([id, name]) => ({ id, name }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+});
+
+function activity_status(activity) {
+    if (is_scheduled(activity)) {
+        return 'scheduled';
+    }
+
+    if (activity.checklist_performed == 1) {
+        return 'performed';
+    }
+
+    return activity.checklist_deleyed == 1 ? 'delayed' : 'pending';
+}
+
+const filtered_records = computed(() => active_records.value.filter(activity => {
+    if (filters.frequency !== null && activity.activities_frecuency !== filters.frequency) {
+        return false;
+    }
+
+    if (filters.employee === 'general' && activity.activities_employees_id != null) {
+        return false;
+    }
+
+    if (filters.employee !== null && filters.employee !== 'general' && activity.activities_employees_id != filters.employee) {
+        return false;
+    }
+
+    return filters.status === null || activity_status(activity) === filters.status;
+}));
+
+const has_active_filters = computed(() => filters.show_scheduled
+    || [filters.frequency, filters.employee, filters.status].some(value => value !== null));
+
+// Fecha y hora del recordatorio (ej. "14/12 09:30")
+function format_reminder(activity) {
+    return to_date(activity.checklist_reminder).toLocaleString('es-MX', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
+// Al ocultar las programadas, el filtro de estado "Programada" deja de tener sentido
+function toggle_scheduled() {
+    filters.show_scheduled = !filters.show_scheduled;
+    if (!filters.show_scheduled && filters.status === 'scheduled') {
+        filters.status = null;
+    }
+}
+
+function clear_filters() {
+    Object.assign(filters, getInitialFilters());
+}
 const actividad = ref({});
 const form_add = reactive(getInitialForm());
 const notas_actividad = ref('');
@@ -195,6 +408,14 @@ const nueva_nota = ref('');
 const error_nueva_nota = ref('');
 const guardando_nota = ref(false);
 const erroresValidacion = ref({});
+const ventana_recordatorio = ref(null);
+const cargando_ventana = ref(false);
+const reminder_time = ref('');
+const reminder_datetime = ref('');
+const error_recordatorio = ref('');
+const guardando_recordatorio = ref(false);
+
+const es_diaria = computed(() => ventana_recordatorio.value?.frequency === 'daily');
 
 const headers = {
     headers: {
@@ -204,15 +425,57 @@ const headers = {
 
 onMounted(() => {
     load_records();
+    refresh_interval = setInterval(load_records, REFRESH_INTERVAL_MS);
+    document.addEventListener('visibilitychange', on_visibility_change);
 });
 
+onUnmounted(() => {
+    clearInterval(refresh_interval);
+    clearTimeout(reminder_timeout);
+    document.removeEventListener('visibilitychange', on_visibility_change);
+});
+
+// Los navegadores retrasan los temporizadores en pestañas ocultas; al volver a la pestaña se actualiza de inmediato
+function on_visibility_change() {
+    if (document.visibilityState === 'visible') {
+        load_records();
+    }
+}
+
 async function load_records() {
+    // Si una petición anterior responde después que una más nueva, su respuesta se descarta
+    const current_request = ++request_sequence;
     try {
         const { data } = await axios.get('/api/checkList_today', headers);
+        if (current_request !== request_sequence) {
+            return;
+        }
         records.value = data;
+        now.value = new Date();
+        schedule_next_reminder();
     } catch (error) {
         console.error('Error al cargar las actividades:', error);
     }
+}
+
+// Programa un temporizador para el recordatorio futuro más cercano; al cumplirse, la actividad aparece en la tabla
+function schedule_next_reminder() {
+    clearTimeout(reminder_timeout);
+
+    const upcoming_reminders = records.value
+        .filter(activity => activity.checklist_reminder != null)
+        .map(activity => to_date(activity.checklist_reminder).getTime())
+        .filter(time => time > Date.now());
+
+    if (upcoming_reminders.length === 0) {
+        return;
+    }
+
+    const delay = Math.min(Math.min(...upcoming_reminders) - Date.now(), MAX_TIMEOUT_MS);
+    reminder_timeout = setTimeout(() => {
+        now.value = new Date();
+        schedule_next_reminder();
+    }, delay + 100);
 }
 
 function format_frequency(frequency) {
@@ -245,6 +508,14 @@ function employee_name(activity) {
         activity.employees_paternal_surename,
         activity.employees_maternal_surename,
     ].filter(Boolean).join(' ');
+}
+
+// Iniciales del responsable para el avatar (ej. "SL")
+function employee_initials(activity) {
+    return [activity.employees_first_name, activity.employees_paternal_surename]
+        .filter(Boolean)
+        .map(name => name.charAt(0))
+        .join('');
 }
 
 function clear_form() {
@@ -306,6 +577,70 @@ async function load_activity_notes(checklist_id) {
     } catch (error) {
         console.error('Error al cargar las notas:', error);
         notas_actividad.value = 'No se pudieron cargar las notas. Intente nuevamente.';
+    }
+}
+
+function clear_reminder_form() {
+    ventana_recordatorio.value = null;
+    reminder_time.value = '';
+    reminder_datetime.value = '';
+    error_recordatorio.value = '';
+}
+
+// "YYYY-MM-DDTHH:MM" → "12/12/2026" (o "12/12/2026 08:19" con la hora)
+function format_window_date(value, with_time = false) {
+    const [date, time] = value.split('T');
+    const formatted_date = date.split('-').reverse().join('/');
+
+    return with_time ? `${formatted_date} ${time}` : formatted_date;
+}
+
+// Carga el rango permitido según la frecuencia y propone el recordatorio actual si sigue dentro del rango
+const open_reminder = async (activity) => {
+    actividad.value = activity;
+    clear_reminder_form();
+    cargando_ventana.value = true;
+
+    try {
+        const { data } = await axios.get(`/api/checkList/${activity.checklist_id}/reminder_window`, headers);
+        ventana_recordatorio.value = data;
+
+        if (!data.available) {
+            return;
+        }
+
+        const current = activity.checklist_reminder?.replace(' ', 'T').slice(0, 16);
+        const proposed = current && current >= data.min && current <= data.max ? current : data.min;
+        reminder_datetime.value = proposed;
+        reminder_time.value = proposed.slice(11);
+    } catch (error) {
+        error_recordatorio.value = error.response?.data?.message || 'No se pudo consultar el periodo de la actividad. Intente nuevamente.';
+    } finally {
+        cargando_ventana.value = false;
+    }
+}
+
+const save_reminder = async () => {
+    const reminder = es_diaria.value
+        ? `${ventana_recordatorio.value.min.slice(0, 10)}T${reminder_time.value}`
+        : reminder_datetime.value;
+
+    if (reminder < ventana_recordatorio.value.min || reminder > ventana_recordatorio.value.max) {
+        error_recordatorio.value = `El recordatorio debe estar entre ${format_window_date(ventana_recordatorio.value.min, true)} y ${format_window_date(ventana_recordatorio.value.max, true)}.`;
+        return;
+    }
+
+    guardando_recordatorio.value = true;
+    error_recordatorio.value = '';
+    try {
+        await axios.put(`/api/checkList/${actividad.value.checklist_id}/reminder`, { reminder: reminder.replace('T', ' ') + ':00' }, headers);
+        bootstrap.Modal.getOrCreateInstance('#reminder-modal').hide();
+        clear_reminder_form();
+        await load_records();
+    } catch (error) {
+        error_recordatorio.value = error.response?.data?.message || 'No se pudo guardar el recordatorio. Intente nuevamente.';
+    } finally {
+        guardando_recordatorio.value = false;
     }
 }
 

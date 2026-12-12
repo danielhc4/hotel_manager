@@ -2,11 +2,11 @@
 
 namespace Database\Seeders;
 
+use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use App\Models\Shift;
 
 class DatabaseSeeder extends Seeder
 {
@@ -36,5 +36,17 @@ class DatabaseSeeder extends Seeder
 
         // Call's Activity seeder
         $this->call(ActivitySeeder::class);
+
+        // Call's Checklist seeder
+        $this->call(ChecklistSeeder::class);
+
+        // Call's Checklist notes seeder
+        $this->call(ChecklistNotesSeeder::class);
+
+        // Call's Bonuses type seeder
+        $this->call(BonusesTypeSeeder::class);
+
+        // Call's Attendance seeder
+        $this->call(AttendanceSeeder::class);
     }
 }

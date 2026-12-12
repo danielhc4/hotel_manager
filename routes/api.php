@@ -51,12 +51,16 @@ Route::get('/checkList', [CheckListController::class, 'index']);
 Route::post('/checkList', [CheckListController::class, 'store']);
 Route::get('/checkList_today_notes', [CheckListController::class, 'todayNotes']);
 Route::get('/checkList_today', [CheckListController::class, 'getTodayActivities']);
+Route::get('/checkList_reminders', [CheckListController::class, 'reminders']);
+Route::get('/checkList/{checklist}/reminder_window', [CheckListController::class, 'reminderWindow']);
+Route::put('/checkList/{checklist}/reminder', [CheckListController::class, 'updateReminder']);
 
 // Checklist notes
 Route::post('/checkListNotes', [ChecklistNotesController::class, 'store']);
 Route::get('/checkListNotes/{checklist}', [ChecklistNotesController::class, 'findByActivity']);
 
 // Attendance
+Route::get('/attendance', [AttendanceController::class, 'index']);
 Route::post('/attendance', [AttendanceController::class, 'store']);
 Route::put('/attendance', [AttendanceController::class, 'update']);
 Route::post('/getAttendanceEmployee', [AttendanceController::class, 'getAttendanceEmployee']);
