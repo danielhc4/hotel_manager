@@ -97,7 +97,7 @@
                                             <path d="M20 6L9 17l-5-5"></path>
                                         </svg>
                                     </button>
-                                    <button @click="open_reminder(activity)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#reminder-modal" :title="activity.checklist_reminder ? 'Cambiar recordatorio' : 'Programar recordatorio'">
+                                    <button @click="open_reminder(activity)" type="button" :disabled="activity.checklist_performed == 1" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#reminder-modal" :title="activity.checklist_reminder ? 'Cambiar recordatorio' : 'Programar recordatorio'">
                                         <svg viewBox="0 0 24 24">
                                             <circle cx="12" cy="12" r="9"></circle>
                                             <path d="M12 7v5l3 2"></path>
@@ -313,8 +313,7 @@ let request_sequence = 0;
 // El recordatorio llega como "YYYY-MM-DD HH:MM:SS"; se reemplaza el espacio para que Date lo interprete como hora local
 const to_date = (value) => new Date(value.replace(' ', 'T'));
 
-const is_reminder_due = (activity) => activity.checklist_reminder == null
-    || to_date(activity.checklist_reminder) <= now.value;
+const is_reminder_due = (activity) => activity.checklist_reminder == null || to_date(activity.checklist_reminder) <= now.value;
 
 const is_scheduled = (activity) => !is_reminder_due(activity);
 
@@ -328,14 +327,12 @@ const getInitialFilters = () => ({
 const filters = reactive(getInitialFilters());
 
 // Oculta las actividades deshabilitadas (is_active = 0) y, salvo que se pidan, las que tienen un recordatorio que aún no llega
-const active_records = computed(() => records.value.filter(activity => activity.activities_is_active != 0
-    && (filters.show_scheduled || is_reminder_due(activity))));
+const active_records = computed(() => records.value.filter(activity => activity.activities_is_active != 0 && (filters.show_scheduled || is_reminder_due(activity))));
 
 const FREQUENCY_ORDER = ['daily', 'weekly', 'monthly', 'bimonthly', 'quarterly', 'semiannual', 'annual'];
 
 // Frecuencias presentes en las actividades de hoy, en orden de menor a mayor periodo
-const frequency_options = computed(() => [...new Set(active_records.value.map(activity => activity.activities_frecuency).filter(Boolean))]
-    .sort((a, b) => FREQUENCY_ORDER.indexOf(a) - FREQUENCY_ORDER.indexOf(b)));
+const frequency_options = computed(() => [...new Set(active_records.value.map(activity => activity.activities_frecuency).filter(Boolean))].sort((a, b) => FREQUENCY_ORDER.indexOf(a) - FREQUENCY_ORDER.indexOf(b)));
 
 // Responsables presentes en las actividades de hoy, ordenados por nombre
 const employee_options = computed(() => {
@@ -377,8 +374,7 @@ const filtered_records = computed(() => active_records.value.filter(activity => 
     return filters.status === null || activity_status(activity) === filters.status;
 }));
 
-const has_active_filters = computed(() => filters.show_scheduled
-    || [filters.frequency, filters.employee, filters.status].some(value => value !== null));
+const has_active_filters = computed(() => filters.show_scheduled || [filters.frequency, filters.employee, filters.status].some(value => value !== null));
 
 // Fecha y hora del recordatorio (ej. "14/12 09:30")
 function format_reminder(activity) {

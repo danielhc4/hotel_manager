@@ -65,6 +65,9 @@ RUN mkdir -p \
     bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
 
+RUN touch storage/logs/laravel.log storage/logs/browser.log \
+    && chmod a+w storage/logs/*
+
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
