@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Checklist;
+use App\Models\ChecklistNotes;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -12,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class CheckListController extends Controller
 {
+
     public function index(Request $request)
     {
         $checklist = Checklist::query()
@@ -193,6 +195,34 @@ class CheckListController extends Controller
         $max = $period[1]->startOfMinute();
 
         return $min->lte($max) ? [$min, $max] : null;
+    }
+
+    /**
+     * Histórico paginado de actividades del checklist anteriores al día de hoy,
+     * de la más reciente a la más antigua.
+     */
+    public function history(): JsonResponse
+    {
+        $checklist = Checklist::query()
+            ->leftJoin('activities', 'checklist.activities_id', '=', 'activities.id')
+            ->whereDate('checklist.created_at', '<', now()->toDateString())
+            ->select(
+                'checklist.id AS checklist_id',
+                'checklist.created_at AS checklist_created_at',
+                'activities.name AS activities_name',
+                'activities.frecuency AS activities_frecuency',
+            )
+            ->selectSub(
+                ChecklistNotes::query()
+                    ->selectRaw('MIN(checklist_notes.created_at)')
+                    ->whereColumn('checklist_notes.checklist_id', 'checklist.id'),
+                'first_note_created_at'
+            )
+            ->orderBy('checklist.created_at', 'DESC')
+            ->orderBy('checklist.id', 'DESC')
+            ->paginate(10);
+
+        return response()->json($checklist);
     }
 
     public function getTodayActivities(Request $request)

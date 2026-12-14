@@ -55,6 +55,7 @@ Route::get('/checkList_reminders', [CheckListController::class, 'reminders']);
 Route::get('/checkList_expiring', [CheckListController::class, 'expiring']);
 Route::get('/checkList/{checklist}/reminder_window', [CheckListController::class, 'reminderWindow']);
 Route::put('/checkList/{checklist}/reminder', [CheckListController::class, 'updateReminder']);
+Route::get('/checkList_history', [CheckListController::class, 'history']);
 
 // Checklist notes
 Route::post('/checkListNotes', [ChecklistNotesController::class, 'store']);
