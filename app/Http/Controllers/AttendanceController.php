@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class AttendanceController extends Controller
@@ -44,6 +45,31 @@ class AttendanceController extends Controller
         $attendance = Attendance::create($validated);
 
         return response()->json($attendance, 200);
+    }
+
+    /**
+     * Histórico paginado de asistencia de los empleados con entrada ya registrada, de la más reciente a la más antigua.
+     */
+    public function history(): JsonResponse
+    {
+        $attendance = Attendance::query()
+            ->join('employees', 'attendance.employees_id', '=', 'employees.id')
+            ->where('attendance.entry', '<=', now())
+            ->select(
+                'attendance.id AS attendance_id',
+                'attendance.entry AS attendance_entry',
+                'attendance.ending AS attendance_ending',
+                'employees.id AS employees_id',
+                'employees.first_name AS employees_first_name',
+                'employees.middle_name AS employees_middle_name',
+                'employees.paternal_surename AS employees_paternal_surename',
+                'employees.maternal_surename AS employees_maternal_surename',
+            )
+            ->orderBy('attendance.entry', 'DESC')
+            ->orderBy('attendance.id', 'DESC')
+            ->paginate(10);
+
+        return response()->json($attendance);
     }
 
     public function getAttendanceEmployee(Request $request)
