@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('paternal_surename', 256);
             $table->string('maternal_surename', 256);
             $table->unsignedBigInteger('departments_id');
-            $table->unsignedBigInteger('shifts_id')->nullable();
+            $table->unsignedBigInteger('shifts_id');
             $table->string('phone', 10);
             $table->string('address', 256)->nullable();
             $table->enum('state', ['ACTIVE', 'ON_VACATIONS', 'ABSENT']);
