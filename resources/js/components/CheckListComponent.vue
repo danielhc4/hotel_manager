@@ -3,7 +3,7 @@
     <div class="row h-100">
         <div class="col-12 h-100">
             <div class="card rounded-4 h-100">
-                <div class="card-body">
+                <div class="card-body d-flex flex-column overflow-hidden">
                     <div class="d-flex justify-content-between">
                         <div>
                             <h5 class="card-title">Checklist del día</h5>
@@ -53,72 +53,76 @@
                             </button>
                         </div>
                     </div>
-                    <table class="table hm-table">
-                        <thead>
-                            <tr>
-                                <th scope="col" class="text-left">Actividad</th>
-                                <th scope="col" class="text-left">Frecuencia</th>
-                                <th scope="col" class="text-left">Descripción</th>
-                                <th scope="col" class="text-left">Responsable</th>
-                                <th scope="col" class="text-left">Estado</th>
-                                <th scope="col" class="text-left">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="activity in filtered_records" :key="activity.checklist_id" :class="{ 'hm-table-row-disable-bg': activity.checklist_performed == 1 }">
-                                <td><span class="hm-table-text-dark-bold">{{ activity.activities_name }}</span></td>
-                                <td>
-                                    <span class="badge rounded-pill border hm-table-badge hm-table-badge-color-sort">{{ format_frequency(activity.activities_frecuency) }}</span>
-                                    <small v-if="activity.activities_start_time || activity.shifts_entry" class="d-block mt-1 text-secondary">
-                                        {{ (activity.activities_start_time || activity.shifts_entry).slice(0, 5) }}
-                                    </small>
-                                </td>
-                                <td>{{ activity.activities_description }}</td>
-                                <td>
-                                    <div v-if="activity.activities_employees_id != null" class="hm-table-cell">
-                                        <div class="hm-avatar">
-                                            {{ employee_initials(activity) }}
+                    <div class="flex-grow-1 overflow-auto">
+                        <table class="table hm-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="text-left">Actividad</th>
+                                    <th scope="col" class="text-left">Frecuencia</th>
+                                    <th scope="col" class="text-left">Descripción</th>
+                                    <th scope="col" class="text-left">Responsable</th>
+                                    <th scope="col" class="text-left">Estado</th>
+                                    <th scope="col" class="text-left">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="activity in filtered_records" :key="activity.checklist_id" :class="{ 'hm-table-row-disable-bg': activity.checklist_performed == 1 }">
+                                    <td><span class="hm-table-text-dark-bold">{{ activity.activities_name }}</span></td>
+                                    <td>
+                                        <span class="badge rounded-pill border hm-table-badge hm-table-badge-color-sort">{{ format_frequency(activity.activities_frecuency) }}</span>
+                                        <small v-if="activity.activities_start_time || activity.shifts_entry" class="d-block mt-1 text-secondary">
+                                            {{ (activity.activities_start_time || activity.shifts_entry).slice(0, 5) }}
+                                        </small>
+                                    </td>
+                                    <td>{{ activity.activities_description }}</td>
+                                    <td>
+                                        <div v-if="activity.activities_employees_id != null" class="hm-table-cell">
+                                            <div class="hm-avatar">
+                                                {{ employee_initials(activity) }}
+                                            </div>
+                                            <div class="hm-info">
+                                                {{ employee_name(activity) }}
+                                            </div>
                                         </div>
-                                        <div class="hm-info">
-                                            {{ employee_name(activity) }}
+                                        <span v-else class="text-secondary">General</span>
+                                    </td>
+                                    <td>
+                                        <span v-if="is_scheduled(activity)" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge"></span> Programada {{ format_reminder(activity) }}</span>
+                                        <span v-else-if="activity.checklist_performed == 1" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge active"></span> Realizada</span>
+                                        <span v-else-if="activity.checklist_deleyed == 1" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge absent"></span> Atrasada {{ daysdiff(activity) }} día/s</span>
+                                        <span v-else class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge on-vacations"></span> Pendiente</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex">
+                                            <button @click="do_activity(activity)" type="button" :disabled="activity.checklist_performed == 1" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#do-activity-modal" title="Registrar actividad">
+                                                <svg viewBox="0 0 24 24">
+                                                    <path d="M20 6L9 17l-5-5"></path>
+                                                </svg>
+                                            </button>
+                                            <button @click="open_reminder(activity)" type="button" :disabled="activity.checklist_performed == 1" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#reminder-modal" :title="activity.checklist_reminder ? 'Cambiar recordatorio' : 'Programar recordatorio'">
+                                                <svg viewBox="0 0 24 24">
+                                                    <circle cx="12" cy="12" r="9"></circle>
+                                                    <path d="M12 7v5l3 2"></path>
+                                                </svg>
+                                            </button>
+                                            <button @click="view_notes(activity)" type="button" :disabled="activity.checklist_performed != 1" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#notes-modal" title="Ver notas">
+                                                <svg viewBox="0 0 24 24">
+                                                    <path d="M12 20h9"></path>
+                                                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
+                                                </svg>
+                                            </button>
                                         </div>
-                                    </div>
-                                    <span v-else class="text-secondary">General</span>
-                                </td>
-                                <td>
-                                    <span v-if="is_scheduled(activity)" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge"></span> Programada {{ format_reminder(activity) }}</span>
-                                    <span v-else-if="activity.checklist_performed == 1" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge active"></span> Realizada</span>
-                                    <span v-else-if="activity.checklist_deleyed == 1" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge absent"></span> Atrasada {{ daysdiff(activity) }} día/s</span>
-                                    <span v-else class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge on-vacations"></span> Pendiente</span>
-                                </td>
-                                <td class="d-flex">
-                                    <button @click="do_activity(activity)" type="button" :disabled="activity.checklist_performed == 1" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#do-activity-modal" title="Registrar actividad">
-                                        <svg viewBox="0 0 24 24">
-                                            <path d="M20 6L9 17l-5-5"></path>
-                                        </svg>
-                                    </button>
-                                    <button @click="open_reminder(activity)" type="button" :disabled="activity.checklist_performed == 1" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#reminder-modal" :title="activity.checklist_reminder ? 'Cambiar recordatorio' : 'Programar recordatorio'">
-                                        <svg viewBox="0 0 24 24">
-                                            <circle cx="12" cy="12" r="9"></circle>
-                                            <path d="M12 7v5l3 2"></path>
-                                        </svg>
-                                    </button>
-                                    <button @click="view_notes(activity)" type="button" :disabled="activity.checklist_performed != 1" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#notes-modal" title="Ver notas">
-                                        <svg viewBox="0 0 24 24">
-                                            <path d="M12 20h9"></path>
-                                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
-                                        </svg>
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr v-if="active_records.length === 0">
-                                <td colspan="6" class="text-center text-secondary">No hay actividades registradas para hoy</td>
-                            </tr>
-                            <tr v-else-if="filtered_records.length === 0">
-                                <td colspan="6" class="text-center text-secondary">Ninguna actividad coincide con los filtros seleccionados</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                                    </td>
+                                </tr>
+                                <tr v-if="active_records.length === 0">
+                                    <td colspan="6" class="text-center text-secondary">No hay actividades registradas para hoy</td>
+                                </tr>
+                                <tr v-else-if="filtered_records.length === 0">
+                                    <td colspan="6" class="text-center text-secondary">Ninguna actividad coincide con los filtros seleccionados</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>

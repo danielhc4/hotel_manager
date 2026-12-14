@@ -1,7 +1,26 @@
 <template>
 
 	<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;">
-		<div v-for="toast in toasts" :key="toast.key" :id="toast.key" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+		<template v-for="toast in toasts" :key="toast.key">
+		<div v-if="toast.type === 'expiring'" :id="toast.key" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+			<div class="toast-header">
+				<span class="badge rounded-pill text-bg-light border p-1 px-2 me-2"><span class="hm-dot-badge absent"></span></span>
+				<strong class="me-auto">{{ toast.names.length === 1 ? 'Actividad por vencer' : 'Actividades por vencer' }}</strong>
+				<small class="text-secondary">{{ toast.time }}</small>
+				<button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+			</div>
+			<div class="toast-body">
+				<p v-if="toast.names.length === 1" class="mb-2">La actividad <b>{{ toast.names[0] }}</b> vence a las {{ toast.time }} y sigue pendiente.</p>
+				<template v-else>
+					<p class="mb-1">Estas actividades vencen a las {{ toast.time }} y siguen pendientes:</p>
+					<ul class="mb-2 ps-3">
+						<li v-for="(name, index) in toast.names" :key="index"><b>{{ name }}</b></li>
+					</ul>
+				</template>
+				<a :href="checklistUrl" class="btn btn-sm hm-button-oak">Ver checklist</a>
+			</div>
+		</div>
+		<div v-else :id="toast.key" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
 			<div class="toast-header">
 				<span class="badge rounded-pill text-bg-light border p-1 px-2 me-2"><span class="hm-dot-badge on-vacations"></span></span>
 				<strong class="me-auto">Actividad activada</strong>
@@ -13,6 +32,7 @@
 				<a :href="checklistUrl" class="btn btn-sm hm-button-oak">Ver checklist</a>
 			</div>
 		</div>
+		</template>
 	</div>
 
 </template>
@@ -32,13 +52,19 @@ const REFRESH_INTERVAL_MS = 60000;
 const MAX_TIMEOUT_MS = 2147483647;
 // La aplicación recarga la página al navegar; aquí se recuerda qué recordatorios ya se avisaron para no repetirlos
 const STORAGE_KEY = 'hm_notified_reminders';
+// Minutos de anticipación con que se avisa que una actividad pendiente está por vencer
+const EXPIRING_NOTICE_MINUTES = 5;
+const EXPIRING_STORAGE_KEY = 'hm_notified_expiring';
 
 const toasts = ref([]);
 const reminders = ref([]);
+const expiring = ref([]);
 
 let refresh_interval = null;
 let reminder_timeout = null;
+let expiring_timeout = null;
 let request_sequence = 0;
+let expiring_request_sequence = 0;
 
 const headers = {
 	headers: {
@@ -52,22 +78,28 @@ const to_date = (value) => new Date(value.replace(' ', 'T'));
 const time_formatter = new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit' });
 
 onMounted(() => {
-	load_reminders();
-	refresh_interval = setInterval(load_reminders, REFRESH_INTERVAL_MS);
+	load_all();
+	refresh_interval = setInterval(load_all, REFRESH_INTERVAL_MS);
 	document.addEventListener('visibilitychange', on_visibility_change);
 });
 
 onUnmounted(() => {
 	clearInterval(refresh_interval);
 	clearTimeout(reminder_timeout);
+	clearTimeout(expiring_timeout);
 	document.removeEventListener('visibilitychange', on_visibility_change);
 });
 
 // Los navegadores retrasan los temporizadores en pestañas ocultas; al volver a la pestaña se revisa de inmediato
 function on_visibility_change() {
 	if (document.visibilityState === 'visible') {
-		load_reminders();
+		load_all();
 	}
+}
+
+function load_all() {
+	load_reminders();
+	load_expiring();
 }
 
 async function load_reminders() {
@@ -79,7 +111,7 @@ async function load_reminders() {
 			return;
 		}
 		reminders.value = data;
-		forget_missing_reminders();
+		forget_missing(STORAGE_KEY, reminders.value);
 		check_reminders();
 	} catch (error) {
 		console.error('Error al cargar los recordatorios:', error);
@@ -116,12 +148,74 @@ function check_reminders() {
 }
 
 async function show_toast(reminder) {
-	const key = `reminder-toast-${reminder.checklist_id}-${Date.now()}`;
-	toasts.value.push({
-		key,
+	await push_toast({
+		key: `reminder-toast-${reminder.checklist_id}-${Date.now()}`,
+		type: 'reminder',
 		name: reminder.activities_name,
 		time: time_formatter.format(to_date(reminder.checklist_reminder)),
 	});
+}
+
+async function load_expiring() {
+	const current_request = ++expiring_request_sequence;
+	try {
+		const { data } = await axios.get('/api/checkList_expiring', headers);
+		if (current_request !== expiring_request_sequence) {
+			return;
+		}
+		expiring.value = data;
+		forget_missing(EXPIRING_STORAGE_KEY, expiring.value);
+		check_expiring();
+	} catch (error) {
+		console.error('Error al cargar las actividades por vencer:', error);
+	}
+}
+
+const notice_time = (activity) => to_date(activity.expires_at).getTime() - EXPIRING_NOTICE_MINUTES * 60000;
+
+// Agrupa en un solo toast las actividades que vencen a la misma hora y entran en su aviso previo; programa la siguiente revisión
+function check_expiring() {
+	clearTimeout(expiring_timeout);
+
+	const now = Date.now();
+	const notified = get_notified(EXPIRING_STORAGE_KEY);
+	const groups = new Map();
+
+	expiring.value
+		.filter(activity => notice_time(activity) <= now && to_date(activity.expires_at).getTime() > now)
+		.filter(activity => notified[activity.checklist_id] !== activity.expires_at)
+		.forEach(activity => {
+			notified[activity.checklist_id] = activity.expires_at;
+			if (!groups.has(activity.expires_at)) {
+				groups.set(activity.expires_at, []);
+			}
+			groups.get(activity.expires_at).push(activity.activities_name);
+		});
+
+	save_notified(notified, EXPIRING_STORAGE_KEY);
+
+	groups.forEach((names, expires_at) => push_toast({
+		key: `expiring-toast-${to_date(expires_at).getTime()}-${Date.now()}`,
+		type: 'expiring',
+		names,
+		time: time_formatter.format(to_date(expires_at)),
+	}));
+
+	const upcoming_notices = expiring.value
+		.map(notice_time)
+		.filter(time => time > now);
+
+	if (upcoming_notices.length === 0) {
+		return;
+	}
+
+	const delay = Math.min(Math.min(...upcoming_notices) - now, MAX_TIMEOUT_MS);
+	expiring_timeout = setTimeout(check_expiring, delay + 100);
+}
+
+async function push_toast(toast) {
+	const key = toast.key;
+	toasts.value.push(toast);
 
 	await nextTick();
 
@@ -133,26 +227,26 @@ async function show_toast(reminder) {
 	bootstrap.Toast.getOrCreateInstance(element, { autohide: false }).show();
 }
 
-// Guarda en el navegador qué recordatorios ya se avisaron ({ checklist_id: reminder })
-function get_notified() {
+// Guarda en el navegador qué avisos ya se mostraron ({ checklist_id: fecha avisada })
+function get_notified(storage_key = STORAGE_KEY) {
 	try {
-		return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {};
+		return JSON.parse(localStorage.getItem(storage_key)) ?? {};
 	} catch {
 		return {};
 	}
 }
 
-function save_notified(notified) {
-	localStorage.setItem(STORAGE_KEY, JSON.stringify(notified));
+function save_notified(notified, storage_key = STORAGE_KEY) {
+	localStorage.setItem(storage_key, JSON.stringify(notified));
 }
 
-// Elimina los recordatorios que ya no regresa el servidor (realizados o con más de 24 h) para no acumularlos
-function forget_missing_reminders() {
-	const current_ids = new Set(reminders.value.map(reminder => String(reminder.checklist_id)));
-	const notified = get_notified();
+// Elimina los avisos de elementos que ya no regresa el servidor (realizados, vencidos o con más de 24 h) para no acumularlos
+function forget_missing(storage_key, items) {
+	const current_ids = new Set(items.map(item => String(item.checklist_id)));
+	const notified = get_notified(storage_key);
 	Object.keys(notified)
 		.filter(id => !current_ids.has(id))
 		.forEach(id => delete notified[id]);
-	save_notified(notified);
+	save_notified(notified, storage_key);
 }
 </script>

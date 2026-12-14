@@ -90,6 +90,43 @@ class CheckListController extends Controller
     }
 
     /**
+     * Actividades pendientes (sin notas) del periodo actual de su frecuencia que aún no vencen, con la fecha y hora en que vencen.
+     * Lo usa el aviso global para mostrar un toast unos minutos antes de que termine el periodo.
+     */
+    public function expiring(): JsonResponse
+    {
+        $now = CarbonImmutable::now();
+
+        $expiring = Checklist::query()
+            ->with('activity')
+            ->whereHas('activity', fn ($query) => $query->where('is_active', true))
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('checklist_notes')
+                    ->whereColumn('checklist_notes.checklist_id', 'checklist.id');
+            })
+            ->get()
+            ->map(function (Checklist $checklist) use ($now): ?array {
+                $period = $checklist->activity->currentPeriod($now);
+
+                if ($period === null || $checklist->created_at->lt($period[0])) {
+                    return null;
+                }
+
+                return [
+                    'checklist_id' => $checklist->id,
+                    'activities_name' => $checklist->activity->name,
+                    'expires_at' => $period[1]->format('Y-m-d H:i:s'),
+                ];
+            })
+            ->filter()
+            ->sortBy('expires_at')
+            ->values();
+
+        return response()->json($expiring);
+    }
+
+    /**
      * Rango de fecha y hora en que se puede programar el recordatorio de un elemento de la checklist:
      * desde el siguiente minuto hasta el final del periodo actual de la frecuencia de su actividad.
      */

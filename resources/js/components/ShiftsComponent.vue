@@ -3,7 +3,7 @@
 	<div class="row h-100">
 		<div class="col-12 h-100">
 			<div class="card rounded-4 h-100">
-				<div class="card-body">
+				<div class="card-body d-flex flex-column overflow-hidden">
 					<div class="d-flex justify-content-between">
 						<div>
 							<h5 class="card-title">Horarios</h5>
@@ -14,49 +14,53 @@
 							</button>
 						</div>
 					</div>
-					<table class="table hm-table">
-						<thead>
-							<tr>
-								<th scope="col" class="text-left">Turnos</th>
-								<th scope="col" class="text-left">Entrada</th>
-								<th scope="col" class="text-left">Salida</th>
-								<th scope="col" class="text-left">Acciones</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr v-for="record in records" :key="record.id">
-								<!-- Name -->
-								<td><span class="hm-table-text-dark-bold">{{ record.name }}</span></td>
+					<div class="flex-grow-1 overflow-auto">
+						<table class="table hm-table">
+							<thead>
+								<tr>
+									<th scope="col" class="text-left">Turnos</th>
+									<th scope="col" class="text-left">Entrada</th>
+									<th scope="col" class="text-left">Salida</th>
+									<th scope="col" class="text-left">Acciones</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr v-for="record in records" :key="record.id">
+									<!-- Name -->
+									<td><span class="hm-table-text-dark-bold">{{ record.name }}</span></td>
 								
-								<!-- Entry -->
-								<td>
-									<span class="badge rounded-pill hm-table-badge hm-table-badge-color-oak-soft">{{ record.entry }}</span>
-								</td>
+									<!-- Entry -->
+									<td>
+										<span class="badge rounded-pill hm-table-badge hm-table-badge-color-oak-soft">{{ record.entry }}</span>
+									</td>
 
-								<!-- Ending -->
-								<td>
-									<span class="badge rounded-pill hm-table-badge hm-table-badge-color-coral">{{ record.ending }}</span>
-								</td>
+									<!-- Ending -->
+									<td>
+										<span class="badge rounded-pill hm-table-badge hm-table-badge-color-coral">{{ record.ending }}</span>
+									</td>
 
-								<!-- Options -->
-								<td class="d-flex">
-									<button @click="editar(record)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#edit-modal">
-										<svg viewBox="0 0 24 24">
-											<path d="M12 20h9"></path>
-											<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
-										</svg>
-									</button>
-									<button @click="eliminar(record)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#delete-modal">
-										<svg viewBox="0 0 24 24">
-											<path d="M3 6h18"></path>
-											<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-											<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-										</svg>
-									</button>
-								</td>
-							</tr>
-						</tbody>
-					</table>
+									<!-- Options -->
+									<td>
+										<div class="d-flex">
+											<button @click="editar(record)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#edit-modal">
+												<svg viewBox="0 0 24 24">
+													<path d="M12 20h9"></path>
+													<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
+												</svg>
+											</button>
+											<button @click="eliminar(record)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#delete-modal">
+												<svg viewBox="0 0 24 24">
+													<path d="M3 6h18"></path>
+													<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+													<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+												</svg>
+											</button>
+										</div>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
 				</div>
 			</div>
 		</div>

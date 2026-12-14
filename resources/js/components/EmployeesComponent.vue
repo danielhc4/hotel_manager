@@ -3,7 +3,7 @@
 	<div class="row h-100">
 		<div class="col-12 h-100">
 			<div class="card rounded-4 h-100">
-				<div class="card-body">
+				<div class="card-body d-flex flex-column overflow-hidden">
 					<div class="d-flex justify-content-between">
 						<div>
 							<h5 class="card-title">Empleados</h5>
@@ -15,65 +15,69 @@
 							</button>
 						</div>
 					</div>
-					<table class="table hm-table">
-						<thead>
-							<tr>
-								<th scope="col" class="text-left">Nombre</th>
-								<th scope="col" class="text-left">Departamento</th>
-								<th scope="col" class="text-left">No. Empleado</th>
-								<th scope="col" class="text-left">Teléfono</th>
-								<th scope="col" class="text-left">Dirección</th>
-								<th scope="col" class="text-left">Salario</th>
-								<th scope="col" class="text-left">Estado</th>
-								<th scope="col" class="text-left">Acciones</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr v-for="registro in registros" :key="registro.id">
-								<td>
-									<div class="hm-table-cell">
-										<div class="hm-avatar">
-											{{ registro.first_name.charAt(0) + registro.paternal_surename.charAt(0) }}
+					<div class="flex-grow-1 overflow-auto">
+						<table class="table hm-table">
+							<thead>
+								<tr>
+									<th scope="col" class="text-left">Nombre</th>
+									<th scope="col" class="text-left">Departamento</th>
+									<th scope="col" class="text-left">No. Empleado</th>
+									<th scope="col" class="text-left">Teléfono</th>
+									<th scope="col" class="text-left">Dirección</th>
+									<th scope="col" class="text-left">Salario</th>
+									<th scope="col" class="text-left">Estado</th>
+									<th scope="col" class="text-left">Acciones</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr v-for="registro in registros" :key="registro.id">
+									<td>
+										<div class="hm-table-cell">
+											<div class="hm-avatar">
+												{{ registro.first_name.charAt(0) + registro.paternal_surename.charAt(0) }}
+											</div>
+											<div class="hm-info">
+												{{ registro.first_name }} {{ registro.middle_name }} {{ registro.paternal_surename }} {{ registro.maternal_surename }}
+											</div>
 										</div>
-										<div class="hm-info">
-											{{ registro.first_name }} {{ registro.middle_name }} {{ registro.paternal_surename }} {{ registro.maternal_surename }}
+									</td>
+									<td><span class="badge rounded-pill border hm-table-badge hm-table-badge-color-sort">{{ registro.department.name }}</span></td>
+									<td>{{ registro.company_employee_id }}</td>
+									<td>{{ registro.phone }}</td>
+									<td>{{ registro.address }}</td>
+									<td>{{ format_salary(registro.salary) }}</td>
+									<td>
+										<span v-if="registro.state == 'ACTIVE'" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge active"></span> Activo</span>
+										<span v-else-if="registro.state == 'ON_VACATIONS'" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge on-vacations"></span> Vacaciones</span>
+										<span v-else class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge absent"></span> Ausente</span>
+									</td>
+									<td>
+										<div class="d-flex">
+											<button @click="ver(registro)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#view-modal" title="Ver empleado">
+												<svg viewBox="0 0 24 24">
+													<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+													<circle cx="12" cy="12" r="3"></circle>
+												</svg>
+											</button>
+											<button @click="editar(registro)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#edit-modal">
+												<svg viewBox="0 0 24 24">
+													<path d="M12 20h9"></path>
+													<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
+												</svg>
+											</button>
+											<button @click="eliminar(registro)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#delete-modal">
+												<svg viewBox="0 0 24 24">
+													<path d="M3 6h18"></path>
+													<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+													<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+												</svg>
+											</button>
 										</div>
-									</div>
-								</td>
-								<td><span class="badge rounded-pill border hm-table-badge hm-table-badge-color-sort">{{ registro.department.name }}</span></td>
-								<td>{{ registro.company_employee_id }}</td>
-								<td>{{ registro.phone }}</td>
-								<td>{{ registro.address }}</td>
-								<td>{{ format_salary(registro.salary) }}</td>
-								<td>
-									<span v-if="registro.state == 'ACTIVE'" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge active"></span> Activo</span>
-									<span v-else-if="registro.state == 'ON_VACATIONS'" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge on-vacations"></span> Vacaciones</span>
-									<span v-else class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge absent"></span> Ausente</span>
-								</td>
-								<td class="d-flex">
-									<button @click="ver(registro)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#view-modal" title="Ver empleado">
-										<svg viewBox="0 0 24 24">
-											<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-											<circle cx="12" cy="12" r="3"></circle>
-										</svg>
-									</button>
-									<button @click="editar(registro)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#edit-modal">
-										<svg viewBox="0 0 24 24">
-											<path d="M12 20h9"></path>
-											<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
-										</svg>
-									</button>
-									<button @click="eliminar(registro)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#delete-modal">
-										<svg viewBox="0 0 24 24">
-											<path d="M3 6h18"></path>
-											<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-											<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-										</svg>
-									</button>
-								</td>
-							</tr>
-						</tbody>
-					</table>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
 				</div>
 			</div>
 		</div>

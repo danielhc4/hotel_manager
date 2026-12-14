@@ -3,7 +3,7 @@
 	<div class="row h-100">
 		<div class="col-12 h-100">
 			<div class="card rounded-4 h-100">
-				<div class="card-body">
+				<div class="card-body d-flex flex-column overflow-hidden">
 					<div class="d-flex justify-content-between">
 						<div>
 							<h5 class="card-title">Actividades</h5>
@@ -14,190 +14,194 @@
 							</button>
 						</div>
 					</div>
-					<table class="table hm-table">
-						<thead>
-							<tr>
-								<th scope="col" class="text-left">Actividad</th>
-								<th scope="col" class="text-left">Descripción</th>
-								<th scope="col" class="text-left">Empleado</th>
-								<th scope="col" class="text-left">Frecuencia</th>
-								<th scope="col" class="text-left">Hora de inicio</th>
-								<th scope="col" class="text-left">Estado</th>
-								<th scope="col" class="text-left">Acciones</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr v-for="record in records" :key="record.id">
-								<!-- Name -->
-								<td><span class="hm-table-text-dark-bold">{{ record.name }}</span></td>
-								
-								<!-- Description -->
-								<td>{{ record.description }}</td>
-								
-								<!-- Employee -->
-								<td v-if="record.employee">
-									<span class="badge hm-table-badge hm-table-badge-color-sort">
-										<span v-if="record.employee.state === 'ACTIVE'" class="hm-dot-badge active"></span>
-										<span v-if="record.employee.state === 'ON_VACATIONS'" class="hm-dot-badge on-vacations"></span>
-										<span v-if="record.employee.state === 'ABSENT'" class="hm-dot-badge absent"></span>
-										{{ record.employee.first_name }} {{ record.employee.middle_name }} {{ record.employee.paternal_surename }} {{ record.employee.maternal_surename }}
-									</span>
-								</td>
-								<td v-else>
-									No asignada
-								</td>
+					<div class="flex-grow-1 overflow-auto">
+						<table class="table hm-table">
+							<thead>
+								<tr>
+									<th scope="col" class="text-left">Actividad</th>
+									<th scope="col" class="text-left">Descripción</th>
+									<th scope="col" class="text-left">Empleado</th>
+									<th scope="col" class="text-left">Frecuencia</th>
+									<th scope="col" class="text-left">Hora de inicio</th>
+									<th scope="col" class="text-left">Estado</th>
+									<th scope="col" class="text-left">Acciones</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr v-for="record in records" :key="record.id">
+									<!-- Name -->
+									<td><span class="hm-table-text-dark-bold">{{ record.name }}</span></td>
+									
+									<!-- Description -->
+									<td>{{ record.description }}</td>
+									
+									<!-- Employee -->
+									<td v-if="record.employee">
+										<span class="badge hm-table-badge hm-table-badge-color-sort">
+											<span v-if="record.employee.state === 'ACTIVE'" class="hm-dot-badge active"></span>
+											<span v-if="record.employee.state === 'ON_VACATIONS'" class="hm-dot-badge on-vacations"></span>
+											<span v-if="record.employee.state === 'ABSENT'" class="hm-dot-badge absent"></span>
+											{{ record.employee.first_name }} {{ record.employee.middle_name }} {{ record.employee.paternal_surename }} {{ record.employee.maternal_surename }}
+										</span>
+									</td>
+									<td v-else>
+										No asignada
+									</td>
 
-								<!-- Frecuency -->
-								<td v-if="record.frecuency == 'daily'">
-									Diaria
-								</td>
-								<td v-else-if="record.frecuency == 'weekly'">
-									Semanal
-									<br>
-									<span v-if="record.weekdays == null" class="badge hm-table-badge hm-table-badge-color-sort">
-										Sin día asignado
-									</span>
-									<span v-for="day in record.weekdays">
-										<span v-if="day == 1" class="badge hm-table-badge hm-table-badge-color-sort me-1">
-											Lunes
+									<!-- Frecuency -->
+									<td v-if="record.frecuency == 'daily'">
+										Diaria
+									</td>
+									<td v-else-if="record.frecuency == 'weekly'">
+										Semanal
+										<br>
+										<span v-if="record.weekdays == null" class="badge hm-table-badge hm-table-badge-color-sort">
+											Sin día asignado
 										</span>
-										<span v-if="day == 2" class="badge hm-table-badge hm-table-badge-color-sort me-1">
-											Martes
+										<span v-for="day in record.weekdays">
+											<span v-if="day == 1" class="badge hm-table-badge hm-table-badge-color-sort me-1">
+												Lunes
+											</span>
+											<span v-if="day == 2" class="badge hm-table-badge hm-table-badge-color-sort me-1">
+												Martes
+											</span>
+											<span v-if="day == 3" class="badge hm-table-badge hm-table-badge-color-sort me-1">
+												Miércoles
+											</span>
+											<span v-if="day == 4" class="badge hm-table-badge hm-table-badge-color-sort me-1">
+												Jueves
+											</span>
+											<span v-if="day == 5" class="badge hm-table-badge hm-table-badge-color-sort me-1">
+												Viernes
+											</span>
+											<span v-if="day == 6" class="badge hm-table-badge hm-table-badge-color-sort me-1">
+												Sabado
+											</span>
+											<span v-if="day == 7" class="badge hm-table-badge hm-table-badge-color-sort">
+												Domingo
+											</span>
 										</span>
-										<span v-if="day == 3" class="badge hm-table-badge hm-table-badge-color-sort me-1">
-											Miércoles
+									</td>
+									<td v-else-if="record.frecuency == 'monthly'">
+										Mensual
+									</td>
+									<td v-else-if="record.frecuency == 'bimonthly'">
+										Bimestral
+										<br>
+										<span v-if="record.start_month == null || record.start_month == 1" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Enero
 										</span>
-										<span v-if="day == 4" class="badge hm-table-badge hm-table-badge-color-sort me-1">
-											Jueves
+										<span v-if="record.start_month == 2" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Febrero
 										</span>
-										<span v-if="day == 5" class="badge hm-table-badge hm-table-badge-color-sort me-1">
-											Viernes
+										<span v-if="record.start_month == 3" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Marzo
 										</span>
-										<span v-if="day == 6" class="badge hm-table-badge hm-table-badge-color-sort me-1">
-											Sabado
+										<span v-if="record.start_month == 4" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Abril
 										</span>
-										<span v-if="day == 7" class="badge hm-table-badge hm-table-badge-color-sort">
-											Domingo
+										<span v-if="record.start_month == 5" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Mayo
 										</span>
-									</span>
-								</td>
-								<td v-else-if="record.frecuency == 'monthly'">
-									Mensual
-								</td>
-								<td v-else-if="record.frecuency == 'bimonthly'">
-									Bimestral
-									<br>
-									<span v-if="record.start_month == null || record.start_month == 1" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Enero
-									</span>
-									<span v-if="record.start_month == 2" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Febrero
-									</span>
-									<span v-if="record.start_month == 3" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Marzo
-									</span>
-									<span v-if="record.start_month == 4" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Abril
-									</span>
-									<span v-if="record.start_month == 5" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Mayo
-									</span>
-									<span v-if="record.start_month == 6" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Junio
-									</span>
-									<span v-if="record.start_month == 7" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Julio
-									</span>
-									<span v-if="record.start_month == 8" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Agosto
-									</span>
-									<span v-if="record.start_month == 9" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Septiembre
-									</span>
-									<span v-if="record.start_month == 10" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Octubre
-									</span>
-									<span v-if="record.start_month == 11" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Noviembre
-									</span>
-									<span v-if="record.start_month == 12" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Diciembre
-									</span>
-								</td>
-								<td v-else-if="record.frecuency == 'semiannual'">
-									Semestral
-									<br>
-									<span v-if="record.start_month == null || record.start_month == 1" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Enero
-									</span>
-									<span v-if="record.start_month == 2" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Febrero
-									</span>
-									<span v-if="record.start_month == 3" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Marzo
-									</span>
-									<span v-if="record.start_month == 4" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Abril
-									</span>
-									<span v-if="record.start_month == 5" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Mayo
-									</span>
-									<span v-if="record.start_month == 6" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Junio
-									</span>
-									<span v-if="record.start_month == 7" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Julio
-									</span>
-									<span v-if="record.start_month == 8" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Agosto
-									</span>
-									<span v-if="record.start_month == 9" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Septiembre
-									</span>
-									<span v-if="record.start_month == 10" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Octubre
-									</span>
-									<span v-if="record.start_month == 11" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Noviembre
-									</span>
-									<span v-if="record.start_month == 12" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
-										Diciembre
-									</span>
-								</td>
+										<span v-if="record.start_month == 6" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Junio
+										</span>
+										<span v-if="record.start_month == 7" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Julio
+										</span>
+										<span v-if="record.start_month == 8" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Agosto
+										</span>
+										<span v-if="record.start_month == 9" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Septiembre
+										</span>
+										<span v-if="record.start_month == 10" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Octubre
+										</span>
+										<span v-if="record.start_month == 11" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Noviembre
+										</span>
+										<span v-if="record.start_month == 12" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Diciembre
+										</span>
+									</td>
+									<td v-else-if="record.frecuency == 'semiannual'">
+										Semestral
+										<br>
+										<span v-if="record.start_month == null || record.start_month == 1" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Enero
+										</span>
+										<span v-if="record.start_month == 2" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Febrero
+										</span>
+										<span v-if="record.start_month == 3" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Marzo
+										</span>
+										<span v-if="record.start_month == 4" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Abril
+										</span>
+										<span v-if="record.start_month == 5" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Mayo
+										</span>
+										<span v-if="record.start_month == 6" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Junio
+										</span>
+										<span v-if="record.start_month == 7" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Julio
+										</span>
+										<span v-if="record.start_month == 8" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Agosto
+										</span>
+										<span v-if="record.start_month == 9" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Septiembre
+										</span>
+										<span v-if="record.start_month == 10" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Octubre
+										</span>
+										<span v-if="record.start_month == 11" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Noviembre
+										</span>
+										<span v-if="record.start_month == 12" class="badge hm-table-badge hm-table-badge-color-sort ms-1">
+											Diciembre
+										</span>
+									</td>
 
-								<!-- Start time -->
-								<td v-if="record.start_time == null && record.shift == null && (record.frecuency !== 'monthly' && record.frecuency !== 'bimonthly' && record.frecuency !== 'semiannual')" class="fst-italic">Sin hora de inicio</td>
-								<td v-else-if="record.frecuency == 'monthly'" class="fst-italic">Comenzará a inicio de mes</td>
-								<td v-else-if="record.frecuency == 'bimonthly'" class="fst-italic">Comenzará a inicio de bimestre</td>
-								<td v-else-if="record.frecuency == 'semiannual'" class="fst-italic">Comenzará a inicio de semestre</td>
-								<td v-else-if="record.start_time != null">{{record.start_time}}</td>
-								<td v-else-if="record.shift != null">{{record.shift.entry}} <span class="badge hm-table-badge hm-table-badge-color-sort">{{record.shift.name}}</span></td>
+									<!-- Start time -->
+									<td v-if="record.start_time == null && record.shift == null && (record.frecuency !== 'monthly' && record.frecuency !== 'bimonthly' && record.frecuency !== 'semiannual')" class="fst-italic">Sin hora de inicio</td>
+									<td v-else-if="record.frecuency == 'monthly'" class="fst-italic">Comenzará a inicio de mes</td>
+									<td v-else-if="record.frecuency == 'bimonthly'" class="fst-italic">Comenzará a inicio de bimestre</td>
+									<td v-else-if="record.frecuency == 'semiannual'" class="fst-italic">Comenzará a inicio de semestre</td>
+									<td v-else-if="record.start_time != null">{{record.start_time}}</td>
+									<td v-else-if="record.shift != null">{{record.shift.entry}} <span class="badge hm-table-badge hm-table-badge-color-sort">{{record.shift.name}}</span></td>
 
-								<!-- State -->
-								<td>
-									<span v-if="record.is_active !== false" class="badge hm-table-badge hm-table-badge-color-oak">Habilitada</span>
-									<span v-else class="badge hm-table-badge hm-table-badge-color-coral">Deshabilitada</span>
-								</td>
+									<!-- State -->
+									<td>
+										<span v-if="record.is_active !== false" class="badge hm-table-badge hm-table-badge-color-oak">Habilitada</span>
+										<span v-else class="badge hm-table-badge hm-table-badge-color-coral">Deshabilitada</span>
+									</td>
 
-								<!-- Options -->
-								 <td class="d-flex">
-									<button @click="editar(record)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#edit-modal">
-										<svg viewBox="0 0 24 24">
-											<path d="M12 20h9"></path>
-											<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
-										</svg>
-									</button>
-									<button @click="eliminar(record)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#delete-modal">
-										<svg viewBox="0 0 24 24">
-											<path d="M3 6h18"></path>
-											<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-											<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-										</svg>
-									</button>
-								</td>
-							</tr>
-						</tbody>
-					</table>
+									<!-- Options -->
+									<td>
+										<div class="d-flex">
+											<button @click="editar(record)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#edit-modal">
+												<svg viewBox="0 0 24 24">
+													<path d="M12 20h9"></path>
+													<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
+												</svg>
+											</button>
+											<button @click="eliminar(record)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#delete-modal">
+												<svg viewBox="0 0 24 24">
+													<path d="M3 6h18"></path>
+													<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+													<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+												</svg>
+											</button>
+										</div>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
 				</div>
 			</div>
 		</div>
