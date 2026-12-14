@@ -12,10 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('employees', function (Blueprint $table) {
-            $table->string('company_employee_id', 20)
-            ->nullable()
-            ->unique()
-            ->after('maternal_surename');
+            $table->string('company_employee_id', 20)->nullable()->unique()->after('maternal_surename');
         });
     }
 

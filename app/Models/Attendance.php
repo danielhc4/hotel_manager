@@ -13,7 +13,15 @@ class Attendance extends Model
     use HasFactory, Notifiable;
 
     protected $table = 'attendance';
+
     protected $primaryKey = 'id';
+
     public $timestamps = true;
+
     protected $fillable = ['employees_id', 'entry', 'ending'];
+
+    public function employee()
+    {
+        return $this->belongsTo(Employee::class, 'employees_id');
+    }
 }
