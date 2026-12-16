@@ -20,6 +20,11 @@
 
 		@yield('content')
 
+		<!-- Avisos de recordatorios del checklist (visibles en todas las páginas) -->
+		@auth
+			<div id="reminder-toasts" data-checklist-url="{{ route('checkList') }}"></div>
+		@endauth
+
 		<div class="modal" id="modal-error" tabindex="-1">
 			<div class="modal-dialog modal-lg">
 				<div class="modal-content">

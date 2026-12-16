@@ -3,7 +3,7 @@
 	<div class="row h-100">
 		<div class="col-12 h-100">
 			<div class="card rounded-4 h-100">
-				<div class="card-body">
+				<div class="card-body d-flex flex-column overflow-hidden">
 					<div class="d-flex justify-content-between">
 						<div>
 							<h5 class="card-title">Empleados</h5>
@@ -15,57 +15,149 @@
 							</button>
 						</div>
 					</div>
-					<table class="table hm-table">
-						<thead>
-							<tr>
-								<th scope="col" class="text-left">Nombre</th>
-								<th scope="col" class="text-left">Departamento</th>
-								<th scope="col" class="text-left">Turno</th>
-								<th scope="col" class="text-left">Teléfono</th>
-								<th scope="col" class="text-left">Dirección</th>
-								<th scope="col" class="text-left">Estado</th>
-								<th scope="col" class="text-left">Acciones</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr v-for="registro in registros" :key="registro.id">
-								<td>
-									<div class="hm-table-cell">
-										<div class="hm-avatar">
-											{{ registro.first_name.charAt(0) + registro.paternal_surename.charAt(0) }}
+					<div class="flex-grow-1 overflow-auto">
+						<table class="table hm-table">
+							<thead>
+								<tr>
+									<th scope="col" class="text-left">Nombre</th>
+									<th scope="col" class="text-left">Departamento</th>
+									<th scope="col" class="text-left">No. Empleado</th>
+									<th scope="col" class="text-left">Teléfono</th>
+									<th scope="col" class="text-left">Dirección</th>
+									<th scope="col" class="text-left">Salario</th>
+									<th scope="col" class="text-left">Estado</th>
+									<th scope="col" class="text-left">Acciones</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr v-for="registro in registros" :key="registro.id">
+									<td>
+										<div class="hm-table-cell">
+											<div class="hm-avatar">
+												{{ registro.first_name.charAt(0) + registro.paternal_surename.charAt(0) }}
+											</div>
+											<div class="hm-info">
+												{{ registro.first_name }} {{ registro.middle_name }} {{ registro.paternal_surename }} {{ registro.maternal_surename }}
+											</div>
 										</div>
-										<div class="hm-info">
-											{{ registro.first_name }} {{ registro.middle_name }} {{ registro.paternal_surename }} {{ registro.maternal_surename }}
+									</td>
+									<td><span class="badge rounded-pill border hm-table-badge" :class="department_badge_class(registro.departments_id)">{{ registro.department.name }}</span></td>
+									<td>{{ registro.company_employee_id }}</td>
+									<td>{{ registro.phone }}</td>
+									<td>{{ registro.address }}</td>
+									<td>{{ format_salary(registro.salary) }}</td>
+									<td>
+										<span v-if="registro.state == 'ACTIVE'" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge active"></span> Activo</span>
+										<span v-else-if="registro.state == 'ON_VACATIONS'" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge on-vacations"></span> Vacaciones</span>
+										<span v-else class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge absent"></span> Ausente</span>
+									</td>
+									<td>
+										<div class="d-flex">
+											<button @click="ver(registro)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#view-modal" title="Ver empleado">
+												<svg viewBox="0 0 24 24">
+													<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+													<circle cx="12" cy="12" r="3"></circle>
+												</svg>
+											</button>
+											<button @click="editar(registro)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#edit-modal">
+												<svg viewBox="0 0 24 24">
+													<path d="M12 20h9"></path>
+													<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
+												</svg>
+											</button>
+											<button @click="eliminar(registro)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#delete-modal">
+												<svg viewBox="0 0 24 24">
+													<path d="M3 6h18"></path>
+													<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+													<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+												</svg>
+											</button>
 										</div>
-									</div>
-								</td>
-								<td><span class="badge rounded-pill border hm-table-badge hm-table-badge-color-sort">{{ registro.department.name }}</span></td>
-								<td><span class="hm-table-text-mutted">{{ registro.shift.name }}</span></td>
-								<td>{{ registro.phone }}</td>
-								<td>{{ registro.address }}</td>
-								<td>
-									<span v-if="registro.state == 'ACTIVE'" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge active"></span> Activo</span>
-									<span v-else-if="registro.state == 'ON_VACATIONS'" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge on-vacations"></span> Vacaciones</span>
-									<span v-else class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge absent"></span> Ausente</span>
-								</td>
-								<td class="d-flex">
-									<button @click="editar(registro)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#edit-modal">
-										<svg viewBox="0 0 24 24">
-											<path d="M12 20h9"></path>
-											<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
-										</svg>
-									</button>
-									<button @click="eliminar(registro)" type="button" class="hm-icon-btn" data-bs-toggle="modal" data-bs-target="#delete-modal">
-										<svg viewBox="0 0 24 24">
-											<path d="M3 6h18"></path>
-											<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-											<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-										</svg>
-									</button>
-								</td>
-							</tr>
-						</tbody>
-					</table>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Modal View -->
+	<div class="modal " id="view-modal" tabindex="-1">
+		<div class="modal-dialog modal-lg">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h1 class="modal-title fs-5">Datos del empleado</h1>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @click="clear_form()"></button>
+				</div>
+				<div class="modal-body" v-if="form_view.id">
+					<div class="mb-4">
+						<b>{{ form_view.first_name }} {{ form_view.middle_name }} {{ form_view.paternal_surename }} {{ form_view.maternal_surename }}</b>
+					</div>
+					<div class="row">
+						<div class="col-6 mb-3">
+							<div class="form-label text-secondary mb-1">Departamento</div>
+							<div>{{ form_view.department?.name ?? '—' }}</div>
+						</div>
+						<div class="col-6 mb-3">
+							<div class="form-label text-secondary mb-1">Estado</div>
+							<span v-if="form_view.state == 'ACTIVE'" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge active"></span> Activo</span>
+							<span v-else-if="form_view.state == 'ON_VACATIONS'" class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge on-vacations"></span> Vacaciones</span>
+							<span v-else class="badge rounded-pill text-bg-light border p-1 px-3 text-secondary" style="font-size: 0.80rem; font-weight: 400;"> <span class="hm-dot-badge absent"></span> Ausente</span>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-6 mb-3">
+							<div class="form-label text-secondary mb-1">No. Empleado</div>
+							<div>{{ form_view.company_employee_id || '—' }}</div>
+						</div>
+						<div class="col-6 mb-3">
+							<div class="form-label text-secondary mb-1">Teléfono</div>
+							<div>{{ form_view.phone || '—' }}</div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-6 mb-3">
+							<div class="form-label text-secondary mb-1">Dirección</div>
+							<div>{{ form_view.address || '—' }}</div>
+						</div>
+						<div class="col-6 mb-3">
+							<div class="form-label text-secondary mb-1">Salario</div>
+							<div>{{ format_salary(form_view.salary) }}</div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-12">
+							<div class="form-label text-secondary mb-2">Horario semanal</div>
+							<div class="table-responsive">
+								<table class="table table-sm align-middle mb-0">
+									<thead>
+										<tr>
+											<th scope="col" class="text-left">Día</th>
+											<th scope="col" class="text-left">Entrada</th>
+											<th scope="col" class="text-left">Salida</th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr v-for="day in week_days" :key="day.key">
+											<td>{{ day.label }}</td>
+											<template v-if="is_rest_day(form_view, day.key)">
+												<td colspan="2" class="text-secondary">Descanso</td>
+											</template>
+											<template v-else>
+												<td>{{ toInputTime(form_view[day.key + '_entry']) }}</td>
+												<td>{{ toInputTime(form_view[day.key + '_ending']) }}</td>
+											</template>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn hm-button-coral" data-bs-dismiss="modal" @click="clear_form()">Cerrar</button>
 				</div>
 			</div>
 		</div>
@@ -75,7 +167,7 @@
 	<div class="modal " id="add-modal" tabindex="-1">
 		<div class="modal-dialog modal-lg">
 			<div class="modal-content">
-				<form @submit.prevent="save_add">
+				<form @submit.prevent="fadd">
 					<div class="modal-header">
 						<h1 class="modal-title fs-5">Agregar empleado</h1>
 						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @click="clear_form()"></button>
@@ -116,7 +208,7 @@
 									<div class="hm-select-wrap">
 										<select id="add_eployee_department" class="form-select" v-model="form_add.departments_id">
 											<option selected :value="null">Selecciona departamento</option>
-											<option v-for="department in departments" :value="department.id">{{ department.name }}</option>
+											<option v-for="department in departments" :key="department.id" :value="department.id">{{ department.name }}</option>
 										</select>
 										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
 									</div>
@@ -124,14 +216,8 @@
 							</div>
 							<div class="col-6">
 								<div class="mb-3">
-									<label for="add_employee_shift" class="form-label">Turno</label>
-									<div id="add_employee_shift" class="hm-select-wrap">
-										<select class="form-select" v-model="form_add.shifts_id">
-											<option selected :value="null">Selecciona turno</option>
-											<option v-for="shift in shifts" :value="shift.id">{{ shift.name }}</option>
-										</select>
-										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
-									</div>
+									<label for="add_employee_company_id" class="form-label">ID Empleado</label>
+									<input type="tel" pattern="[0-9]{3,10}" id="add_employee_company_id" class="form-control hm-input" placeholder="Ej. 0000123" v-model="form_add.company_employee_id">
 								</div>
 							</div>
 						</div>
@@ -149,10 +235,51 @@
 								</div>
 							</div>
 						</div>
+						<div class="row">
+							<div class="col-6">
+								<div class="mb-3">
+									<label for="add_employee_salary" class="form-label">Salario</label>
+									<input type="number" min="0" step="0.01" id="add_employee_salary" class="form-control hm-input" placeholder="Ej. 12500.00" v-model="form_add.salary">
+								</div>
+							</div>
+						</div>
+						<div class="row">
+							<div class="col-12">
+						<div class="mb-3">
+							<div class="d-flex justify-content-between align-items-center mb-2">
+								<label class="form-label mb-0">Horario semanal</label>
+								<button type="button" class="btn btn-sm hm-button-oak" @click="copy_monday_to_weekdays(form_add, add_rest_days)">Copiar lunes a Lun–Vie</button>
+							</div>
+							<div class="table-responsive">
+								<table class="table table-sm align-middle mb-0">
+									<thead>
+										<tr>
+											<th scope="col" class="text-left">Día</th>
+											<th scope="col" class="text-left">Entrada</th>
+											<th scope="col" class="text-left">Salida</th>
+											<th scope="col" class="text-center">Descanso</th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr v-for="day in week_days" :key="day.key">
+											<td>{{ day.label }}</td>
+											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Entrada ' + day.label" v-model="form_add[day.key + '_entry']" :disabled="add_rest_days[day.key]"></td>
+											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Salida ' + day.label" v-model="form_add[day.key + '_ending']" :disabled="add_rest_days[day.key]"></td>
+											<td class="text-center">
+												<input type="checkbox" class="form-check-input" :id="'add_rest_' + day.key" :aria-label="'Descanso ' + day.label" :checked="add_rest_days[day.key]" @change="toggle_rest_day(form_add, add_rest_days, add_saved_times, day.key, $event.target.checked)">
+											</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+							<div class="form-text">Marca <b>Descanso</b> en los días que el empleado no trabaja; desmárcalo para capturar su entrada y salida.</div>
+						</div>
+							</div>
+						</div>
 					</div>
 					<div class="modal-footer">
 						<button type="button" class="btn hm-button-coral" data-bs-dismiss="modal" @click="clear_form()">Cerrar</button>
-						<button type="submit" class="btn hm-button-oak" data-bs-dismiss="modal">Guardar</button>
+						<button type="submit" class="btn hm-button-oak">Guardar</button>
 					</div>
 				</form>
 			</div>
@@ -163,7 +290,7 @@
 	<div class="modal " id="edit-modal" tabindex="-1">
 		<div class="modal-dialog modal-lg">
 			<div class="modal-content">
-				<form @submit.prevent="save_edit">
+				<form @submit.prevent="fedit">
 					<div class="modal-header">
 						<h1 class="modal-title fs-5">Editar empleado</h1>
 						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @click="clear_form()"></button>
@@ -198,31 +325,19 @@
 							</div>
 						</div>
 						<div class="row">
-							<div class="col-4">
+							<div class="col-6">
 								<div class="mb-3">
 									<label for="edit_employee_department" class="form-label">Departamento</label>
 									<div class="hm-select-wrap">
 										<select id="edit_employee_department" class="form-select" v-model="form_edit.departments_id">
 											<option selected :value="null">Selecciona departamento</option>
-											<option v-for="department in departments" :value="department.id">{{ department.name }}</option>
+											<option v-for="department in departments" :key="department.id" :value="department.id">{{ department.name }}</option>
 										</select>
 										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
 									</div>
 								</div>
 							</div>
-							<div class="col-4">
-								<div class="mb-3">
-									<label for="edit_employee_shift" class="form-label">Turno</label>
-									<div class="hm-select-wrap">
-										<select id="edit_employee_shift" class="form-select" v-model="form_edit.shifts_id">
-											<option selected :value="null">Selecciona turno</option>
-											<option v-for="shift in shifts" :value="shift.id">{{ shift.name }}</option>
-										</select>
-										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
-									</div>
-								</div>
-							</div>
-							<div class="col-4">
+							<div class="col-6">
 								<div class="mb-3">
 									<label for="edit_employee_state" class="form-label">Estado</label>
 									<div class="hm-select-wrap">
@@ -251,10 +366,57 @@
 								</div>
 							</div>
 						</div>
+						<div class="row">
+							<div class="col-6">
+								<div class="mb-3">
+									<label for="edit_employee_company_id" class="form-label">ID Empleado</label>
+									<input id="edit_employee_company_id" type="text" class="form-control hm-input" placeholder="Ej. 0000123" v-model="form_edit.company_employee_id">
+								</div>
+							</div>
+							<div class="col-6">
+								<div class="mb-3">
+									<label for="edit_employee_salary" class="form-label">Salario</label>
+									<input type="number" min="0" step="0.01" id="edit_employee_salary" class="form-control hm-input" placeholder="Ej. 12500.00" v-model="form_edit.salary">
+								</div>
+							</div>
+						</div>
+						<div class="row">
+							<div class="col-12">
+						<div class="mb-3">
+							<div class="d-flex justify-content-between align-items-center mb-2">
+								<label class="form-label mb-0">Horario semanal</label>
+								<button type="button" class="btn btn-sm hm-button-oak" @click="copy_monday_to_weekdays(form_edit, edit_rest_days)">Copiar lunes a Lun–Vie</button>
+							</div>
+							<div class="table-responsive">
+								<table class="table table-sm align-middle mb-0">
+									<thead>
+										<tr>
+											<th scope="col" class="text-left">Día</th>
+											<th scope="col" class="text-left">Entrada</th>
+											<th scope="col" class="text-left">Salida</th>
+											<th scope="col" class="text-center">Descanso</th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr v-for="day in week_days" :key="day.key">
+											<td>{{ day.label }}</td>
+											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Entrada ' + day.label" v-model="form_edit[day.key + '_entry']" :disabled="edit_rest_days[day.key]"></td>
+											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Salida ' + day.label" v-model="form_edit[day.key + '_ending']" :disabled="edit_rest_days[day.key]"></td>
+											<td class="text-center">
+												<input type="checkbox" class="form-check-input" :id="'edit_rest_' + day.key" :aria-label="'Descanso ' + day.label" :checked="edit_rest_days[day.key]" @change="toggle_rest_day(form_edit, edit_rest_days, edit_saved_times, day.key, $event.target.checked)">
+											</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+							<div class="form-text">Marca <b>Descanso</b> en los días que el empleado no trabaja; desmárcalo para capturar su entrada y salida.</div>
+						</div>
+							</div>
+						</div>
 					</div>
 					<div class="modal-footer">
 						<button type="button" class="btn hm-button-coral" data-bs-dismiss="modal" @click="clear_form()">Cerrar</button>
-						<button type="submit" class="btn hm-button-oak" data-bs-dismiss="modal">Guardar</button>
+						<button type="submit" class="btn hm-button-oak">Guardar</button>
 					</div>
 				</form>
 			</div>
@@ -265,7 +427,7 @@
 	<div class="modal " id="delete-modal" tabindex="-1">
 		<div class="modal-dialog">
 			<div class="modal-content">
-				<form @submit.prevent="save_delete">
+				<form @submit.prevent="fdelete">
 					<div class="modal-header">
 						<h1 class="modal-title fs-5">Eliminar empleado</h1>
 						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @click="clear_form()"></button>
@@ -277,7 +439,7 @@
 					</div>
 					<div class="modal-footer">
 						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" @click="clear_form()">Cerrar</button>
-						<button type="submit" class="btn hm-button-coral" data-bs-dismiss="modal">Eliminar</button>
+						<button type="submit" class="btn hm-button-coral">Eliminar</button>
 					</div>
 				</form>
 			</div>
@@ -287,27 +449,77 @@
 </template>
 <script setup>
 import { ref, onMounted, toRaw, reactive } from 'vue';
+import { show_error_modal } from '../error_modal';
+import { Modal } from 'bootstrap';
+import { department_badge_class } from '../department_badge';
 
 const registros = ref([]);
 const form_delete = ref({});
+const form_view = ref({});
 const departments = ref([]);
-const shifts = ref([]);
 const form_edit = ref({});
-const erroresValidacion = ref({});
+
+const week_days = [
+	{ key: 'monday', label: 'Lunes' },
+	{ key: 'tuesday', label: 'Martes' },
+	{ key: 'wednesday', label: 'Miércoles' },
+	{ key: 'thursday', label: 'Jueves' },
+	{ key: 'friday', label: 'Viernes' },
+	{ key: 'saturday', label: 'Sábado' },
+	{ key: 'sunday', label: 'Domingo' }
+];
+
+// Genera monday_entry, monday_ending, tuesday_entry, ... en null (día de descanso)
+const getInitialSchedule = () => Object.fromEntries(
+	week_days.flatMap(({ key }) => [[`${key}_entry`, null], [`${key}_ending`, null]])
+);
+
+// MySQL devuelve HH:MM:SS; <input type="time"> trabaja con HH:MM
+const toInputTime = (value) => value ? value.slice(0, 5) : null;
+
+// Muestra el salario como moneda (ej. $12,500.00); si no hay salario capturado muestra un guion
+const salary_formatter = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+const format_salary = (value) => (value === null || value === undefined || value === '') ? '—' : salary_formatter.format(Number(value));
 
 const getInitialForm = () => ({
 	first_name: null,
 	middle_name: null,
 	paternal_surename: null,
 	maternal_surename: null,
+	company_employee_id: null,
 	departments_id: null,
-	shifts_id: null,
 	phone: null,
 	address: null,
-	state: 'ACTIVE'
+	state: 'ACTIVE',
+	salary: null,
+	...getInitialSchedule()
 });
 
 const form_add = reactive(getInitialForm());
+
+// Días de descanso del modal de agregar. En la base un descanso se guarda como NULL – NULL;
+// el checkbox vacía la entrada y salida del día y desactiva sus campos.
+const rest_days_of = (form) => Object.fromEntries(week_days.map(({ key }) => [key, is_rest_day(form, key)]));
+const add_rest_days = reactive(rest_days_of(form_add));
+
+// Horas capturadas antes de marcar un día como descanso, para restaurarlas si se desmarca
+const add_saved_times = {};
+
+// Lo mismo para el modal de editar; se recalcula con el horario del empleado al abrirlo
+const edit_rest_days = reactive(rest_days_of(getInitialForm()));
+const edit_saved_times = {};
+
+function toggle_rest_day(form, rest_days, saved_times, day, is_rest) {
+	rest_days[day] = is_rest;
+
+	if (is_rest) {
+		saved_times[day] = [form[`${day}_entry`], form[`${day}_ending`]];
+		form[`${day}_entry`] = null;
+		form[`${day}_ending`] = null;
+	} else if (saved_times[day] && saved_times[day].some((time) => time)) {
+		[form[`${day}_entry`], form[`${day}_ending`]] = saved_times[day];
+	}
+};
 
 const headers = {
 	'Accept': 'application/json'
@@ -316,7 +528,6 @@ const headers = {
 onMounted(async () => {
 	load_records();
 	get_departments();
-	get_shifts();
 });
 
 async function load_records () {
@@ -326,12 +537,42 @@ async function load_records () {
 
 function clear_form() {
 	Object.assign(form_add, getInitialForm());
-	Object.assign(form_edit, getInitialForm());
-	Object.assign(form_delete, getInitialForm());
+	Object.assign(add_rest_days, rest_days_of(form_add));
+	form_edit.value = getInitialForm();
+	Object.assign(edit_rest_days, rest_days_of(form_edit.value));
+	form_delete.value = {};
+	form_view.value = {};
 };
 
+function ver(registro) {
+	form_view.value = structuredClone(toRaw(registro));
+};
+
+// Entrada y salida vacías (NULL) = día de descanso
+function is_rest_day(employee, day) {
+	return !employee[`${day}_entry`] && !employee[`${day}_ending`];
+}
+
 function editar(registro) {
-	form_edit.value = structuredClone(toRaw(registro));
+	const copia = structuredClone(toRaw(registro));
+	week_days.forEach(({ key }) => {
+		copia[`${key}_entry`] = toInputTime(copia[`${key}_entry`]);
+		copia[`${key}_ending`] = toInputTime(copia[`${key}_ending`]);
+	});
+	form_edit.value = copia;
+	Object.assign(edit_rest_days, rest_days_of(copia));
+	Object.keys(edit_saved_times).forEach((day) => delete edit_saved_times[day]);
+};
+
+// Copia la entrada/salida (y el descanso, si se indica) del lunes a martes-viernes
+function copy_monday_to_weekdays(form, rest_days = null) {
+	['tuesday', 'wednesday', 'thursday', 'friday'].forEach((day) => {
+		form[`${day}_entry`] = form.monday_entry;
+		form[`${day}_ending`] = form.monday_ending;
+		if (rest_days) {
+			rest_days[day] = rest_days.monday;
+		}
+	});
 };
 
 function eliminar(registro) {
@@ -343,167 +584,44 @@ const get_departments = async () => {
 	departments.value = response.data;
 };
 
-const get_shifts = async () => {
-	const response = await axios.get('/api/shifts', headers);
-	shifts.value = response.data;
-};
-
-const save_add = async () => {
-
-	// form_add.first_name
-
+// El modal se cierra solo cuando el servidor acepta los datos; si hay error se conservan
+// para que el usuario los corrija al volver a abrir el formulario.
+const fadd = async () => {
 	try {
 		await axios.post(`/api/employees`, form_add, headers);
+		Modal.getOrCreateInstance('#add-modal').hide();
+		Object.assign(form_add, getInitialForm());
 		load_records();
 	}
 	catch(error) {
-		if (error.response) {
-      		const status = error.response.status
-			if (status === 422) {
-				erroresValidacion.value = error.response.data.errors;
-				// console.log(error.response.data);
-				// console.log(error.response.status);
-				// console.log(error.response.statusText);
-				// console.log(error.response.headers);
-				let options = {
-					backdrop: true,
-					focus: true,
-					keyboard: true
-				};
-
-				let error_description = '';
-
-				error_description += '<b class="mh-text-dark">Tipo:</b> HTTP<br>';
-				error_description += '<b class="mh-text-dark">Código:</b> ' + error.response.status + ' ' + error.response.statusText + '<br>';
-				error_description += '<b class="mh-text-dark">Descripción:</b> ' + error.response.data.message + '<br>';
-
-				$('#modal-error-title').html('Error al guardar nuevo departamento');
-				$('#modal-error-description').html('Al guardar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
-				$('#modal-error-code').html(error_description);
-				const errorModal = new bootstrap.Modal('#modal-error', options);
-				errorModal.show();
-			}
-			else if (status === 404) {
-				console.error('El registro no existe')
-			}
-			else if (status === 401 || status === 403) {
-				console.error('No tienes permiso para esta acción')
-			}
-			else if (status === 500) {
-				console.error('Error interno del servidor')
-			}
-    	}
-		else if (error.request) {
-			console.error('No hubo respuesta del servidor')
-		}
-		else {
-			console.error('Error inesperado:', error.message)
-		}
+		Modal.getOrCreateInstance('#add-modal').hide();
+		show_error_modal('Error al guardar nuevo empleado', error);
 	}
-	Object.assign(form_add, getInitialForm());
 };
 
-const save_edit = async () => {
+const fedit = async () => {
 	try {
 		await axios.put(`/api/employees`, form_edit.value, headers);
+		Modal.getOrCreateInstance('#edit-modal').hide();
+		form_edit.value = getInitialForm();
 		load_records();
 	}
 	catch(error) {
-		if (error.response) {
-	  		const status = error.response.status
-			if (status === 422) {
-				erroresValidacion.value = error.response.data.errors;
-				// console.log(error.response.data);
-				// console.log(error.response.status);
-				// console.log(error.response.statusText);
-				// console.log(error.response.headers);
-				let options = {
-					backdrop: true,
-					focus: true,
-					keyboard: true
-				};
-
-				let error_description = '';
-
-				error_description += '<b class="mh-text-dark">Tipo:</b> HTTP<br>';
-				error_description += '<b class="mh-text-dark">Código:</b> ' + error.response.status + ' ' + error.response.statusText + '<br>';
-				error_description += '<b class="mh-text-dark">Descripción:</b> ' + error.response.data.message + '<br>';
-
-				$('#modal-error-title').html('Error al guardar cambios en empleado');
-				$('#modal-error-description').html('Al guardar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
-				$('#modal-error-code').html(error_description);
-				const errorModal = new bootstrap.Modal('#modal-error', options);
-				errorModal.show();
-			}
-			else if (status === 404) {
-				console.error('El registro no existe')
-			}
-			else if (status === 401 || status === 403) {
-				console.error('No tienes permiso para esta acción')
-			}
-			else if (status === 500) {
-				console.error('Error interno del servidor')
-			}
-		}
-		else if (error.request) {
-			console.error('No hubo respuesta del servidor')
-		}
-		else {
-			console.error('Error inesperado:', error.message)
-		}
+		Modal.getOrCreateInstance('#edit-modal').hide();
+		show_error_modal('Error al guardar cambios en empleado', error);
 	}
-	Object.assign(form_edit, getInitialForm());
 };
 
-const save_delete = async () => {
+const fdelete = async () => {
 	try {
 		await axios.delete(`/api/employees/${form_delete.value.id}`, headers);
+		Modal.getOrCreateInstance('#delete-modal').hide();
 		load_records();
 	}
 	catch(error) {
-		if (error.response) {
-      		const status = error.response.status
-			if (status === 422) {
-				erroresValidacion.value = error.response.data.errors;
-				// console.log(error.response.data);
-				// console.log(error.response.status);
-				// console.log(error.response.statusText);
-				// console.log(error.response.headers);
-				let options = {
-					backdrop: true,
-					focus: true,
-					keyboard: true
-				};
-
-				let error_description = '';
-
-				error_description += '<b class="mh-text-dark">Tipo:</b> HTTP<br>';
-				error_description += '<b class="mh-text-dark">Código:</b> ' + error.response.status + ' ' + error.response.statusText + '<br>';
-				error_description += '<b class="mh-text-dark">Descripción:</b> ' + error.response.data.message + '<br>';
-
-				$('#modal-error-title').html('Error al guardar cambios en departamento');
-				$('#modal-error-description').html('Al guardar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
-				$('#modal-error-code').html(error_description);
-				const errorModal = new bootstrap.Modal('#modal-error', options);
-				errorModal.show();
-			}
-			else if (status === 404) {
-				console.error('El registro no existe')
-			}
-			else if (status === 401 || status === 403) {
-				console.error('No tienes permiso para esta acción')
-			}
-			else if (status === 500) {
-				console.error('Error interno del servidor')
-			}
-    	}
-		else if (error.request) {
-			console.error('No hubo respuesta del servidor')
-		}
-		else {
-			console.error('Error inesperado:', error.message)
-		}
+		Modal.getOrCreateInstance('#delete-modal').hide();
+		show_error_modal('Error al eliminar empleado', error, 'Al eliminar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
 	}
-	Object.assign(form_delete, getInitialForm());
+	form_delete.value = {};
 };
 </script>

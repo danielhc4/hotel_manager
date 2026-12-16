@@ -613,3 +613,18 @@ form.hm-grid-form div.hm-grid-form-table div.row select.hm-grid-form-select-erro
 }
 
 
+
+/* ==========================================================================
+   Component / Card soft
+
+	Card con fondo suave para distinguir secciones dentro de otro card.
+	Las tablas dentro del card toman el mismo fondo.
+   ========================================================================== */
+
+.card.hm-card-soft {
+	background-color: $cream-2;
+	border-color: $line;
+}
+.card.hm-card-soft table.table {
+	--bs-table-bg: transparent;
+}
