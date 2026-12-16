@@ -9,12 +9,14 @@
                     </a>
                     <ul class="submenu">
                         <li class="submenu-item"><a href="/employees">Empleados</a></li>
+                        <!--
                         <li class="submenu-item has-submenu">
                             <a href="#">Nómina</a>
                             <ul class="submenu">
                                 <li class="submenu-item"><a href="/bonusesTypes">Tipo de Bonos</a></li>
                             </ul>
                         </li>
+                        -->
                         <li class="submenu-item"><a href="/attendance">Asistencia</a></li>
                         <li class="submenu-item"><a href="#">Reportes</a></li>
                     </ul>
