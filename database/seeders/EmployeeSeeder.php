@@ -108,10 +108,10 @@ class EmployeeSeeder extends Seeder
 
     /**
      * Genera el horario semanal con la misma entrada y salida para cada día laboral.
-     * Los días de descanso quedan en 00:00 – 00:00.
+     * Los días de descanso quedan con entrada y salida en NULL.
      *
      * @param  array<int, string>  $restDays
-     * @return array<string, string>
+     * @return array<string, string|null>
      */
     private function weeklySchedule(string $entry, string $ending, array $restDays = []): array
     {
@@ -119,7 +119,7 @@ class EmployeeSeeder extends Seeder
 
         return collect($days)
             ->flatMap(fn (string $day): array => in_array($day, $restDays, true)
-                ? ["{$day}_entry" => '00:00', "{$day}_ending" => '00:00']
+                ? ["{$day}_entry" => null, "{$day}_ending" => null]
                 : ["{$day}_entry" => $entry, "{$day}_ending" => $ending])
             ->all();
     }
