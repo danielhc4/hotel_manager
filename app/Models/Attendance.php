@@ -18,7 +18,7 @@ class Attendance extends Model
 
     public $timestamps = true;
 
-    protected $fillable = ['employees_id', 'entry', 'ending'];
+    protected $fillable = ['employees_id', 'employee_shift_entry', 'employee_shift_ending', 'real_entry', 'real_ending'];
 
     public function employee()
     {

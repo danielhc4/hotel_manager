@@ -287,6 +287,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, reactive } from 'vue';
+import { show_error_modal } from '../error_modal';
 
 const props = defineProps({
     assetUrl: {
@@ -407,7 +408,6 @@ const notas_actividad = ref('');
 const nueva_nota = ref('');
 const error_nueva_nota = ref('');
 const guardando_nota = ref(false);
-const erroresValidacion = ref({});
 const ventana_recordatorio = ref(null);
 const cargando_ventana = ref(false);
 const reminder_time = ref('');
@@ -651,30 +651,7 @@ const save_activity_do = async () => {
         await load_records();
         clear_form();
     } catch (error) {
-        erroresValidacion.value = error.response?.data?.errors || {};
-
-        const options = {
-            backdrop: true,
-            focus: true,
-            keyboard: true
-        };
-
-        let error_description = '';
-        error_description += '<b class="mh-text-dark">Tipo:</b> HTTP<br>';
-        error_description += '<b class="mh-text-dark">Código:</b> '
-            + (error.response?.status || '') + ' '
-            + (error.response?.statusText || '') + '<br>';
-        error_description += '<b class="mh-text-dark">Descripción:</b> '
-            + (error.response?.data?.message || error.message) + '<br>';
-
-        $('#modal-error-title').html('Error al registrar actividad');
-        $('#modal-error-description').html(
-            'Al guardar el registro se presentó un problema. Intente nuevamente y, en caso de persistir, reporte el problema.'
-        );
-        $('#modal-error-code').html(error_description);
-
-        const errorModal = new bootstrap.Modal('#modal-error', options);
-        errorModal.show();
+        show_error_modal('Error al registrar actividad', error);
     }
 };
 
