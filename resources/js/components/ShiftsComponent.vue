@@ -283,7 +283,7 @@
 					</div>
 					<div class="modal-footer">
 						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" @click="clear_form()">Cerrar</button>
-						<button type="submit" class="btn hm-button-coral" data-bs-dismiss="modal">Eliminar</button>
+						<button type="submit" class="btn hm-button-coral">Eliminar</button>
 					</div>
 				</form>
 			</div>
@@ -294,6 +294,7 @@
 
 <script setup>
 import { ref, onMounted, toRaw, reactive } from 'vue';
+import { show_error_modal } from '../error_modal';
 import { Modal } from 'bootstrap';
 
 const getInitialForm = () => ({
@@ -306,7 +307,6 @@ const records = ref([]);
 const form_add = reactive(getInitialForm());
 const form_edit = ref({});
 const form_delete = ref({});
-const erroresValidacion = ref({});
 
 const modal_add_element = ref(null);
 const modal_edit_element = ref(null);
@@ -386,7 +386,6 @@ function clear_form() {
 
 function editar(registro) {
 	form_edit.value = structuredClone(toRaw(registro));
-	console.log(form_edit);
 };
 
 function eliminar(registro) {
@@ -428,21 +427,7 @@ const fadd = async () => {
 			modal_add.hide();
 		}
 		catch(error) {
-			erroresValidacion.value = error.response.data.errors;
-			let options = {
-				backdrop: true,
-				focus: true,
-				keyboard: true
-			};
-			let error_description = '';
-			error_description += '<b class="mh-text-dark">Tipo:</b> HTTP<br>';
-			error_description += '<b class="mh-text-dark">Código:</b> ' + error.response.status + ' ' + error.response.statusText + '<br>';
-			error_description += '<b class="mh-text-dark">Descripción:</b> ' + error.response.data.message + '<br>';
-			$('#modal-error-title').html('Error al guardar nuevo departamento');
-			$('#modal-error-description').html('Al guardar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
-			$('#modal-error-code').html(error_description);
-			const errorModal = new bootstrap.Modal('#modal-error', options);
-			errorModal.show();
+			show_error_modal('Error al guardar nuevo turno', error);
 		}
 		clear_form();
 	}
@@ -488,24 +473,7 @@ const fedit = async () => {
 			modal_edit.hide();
 		}
 		catch(error) {
-			erroresValidacion.value = error.response.data.errors;
-			let options = {
-				backdrop: true,
-				focus: true,
-				keyboard: true
-			};
-
-			let error_description = '';
-
-			error_description += '<b class="hm-text-dark">Tipo:</b> HTTP<br>';
-			error_description += '<b class="hm-text-dark">Código:</b> ' + error.response.status + ' ' + error.response.statusText + '<br>';
-			error_description += '<b class="hm-text-dark">Descripción:</b> ' + error.response.data.message + '<br>';
-
-			$('#modal-error-title').html('Error al guardar cambios en departamento');
-			$('#modal-error-description').html('Al guardar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
-			$('#modal-error-code').html(error_description);
-			const errorModal = new bootstrap.Modal('#modal-error', options);
-			errorModal.show();
+			show_error_modal('Error al guardar cambios en turno', error);
 		}
 		clear_form();
 	}
@@ -515,6 +483,7 @@ const fdelete = async () => {
 	try {
 		let buffer_id = form_delete.value.id;
 		await axios.delete(`/api/shifts/${form_delete.value.id}`, headers);
+		Modal.getOrCreateInstance('#delete-modal').hide();
 		for(var i = 0; i < records.value.length; i++) {
 			if(records.value[i].id == buffer_id) {
 				records.value.splice(i, 1);
@@ -522,24 +491,8 @@ const fdelete = async () => {
 		}
 	}
 	catch(error) {
-		erroresValidacion.value = error.response.data.errors;
-		let options = {
-			backdrop: true,
-			focus: true,
-			keyboard: true
-		};
-
-		let error_description = '';
-
-		error_description += '<b class="mh-text-dark">Tipo:</b> HTTP<br>';
-		error_description += '<b class="mh-text-dark">Código:</b> ' + error.response.status + ' ' + error.response.statusText + '<br>';
-		error_description += '<b class="mh-text-dark">Descripción:</b> ' + error.response.data.message + '<br>';
-
-		$('#modal-error-title').html('Error al guardar cambios en departamento');
-		$('#modal-error-description').html('Al guardar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
-		$('#modal-error-code').html(error_description);
-		const errorModal = new bootstrap.Modal('#modal-error', options);
-		errorModal.show();
+		Modal.getOrCreateInstance('#delete-modal').hide();
+		show_error_modal('Error al eliminar turno', error, 'Al eliminar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
 	}
 	Object.assign(form_delete, getInitialForm());
 };

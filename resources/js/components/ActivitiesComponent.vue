@@ -58,7 +58,7 @@
 										<span v-if="record.weekdays == null" class="badge hm-table-badge hm-table-badge-color-sort">
 											Sin día asignado
 										</span>
-										<span v-for="day in record.weekdays">
+										<span v-for="day in record.weekdays" :key="day">
 											<span v-if="day == 1" class="badge hm-table-badge hm-table-badge-color-sort me-1">
 												Lunes
 											</span>
@@ -236,7 +236,7 @@
 									<div class="hm-select-wrap">
 										<select class="form-select" id="add_activity_employee" v-model="form_add.employees_id">
 											<option selected :value="null">Ningun empleado</option>
-											<option v-for="employee in employees" :value="employee.id">{{ employee.first_name }} {{ employee.middle_name }} {{ employee.paternal_surename }} {{ employee.maternal_surename }}</option>
+											<option v-for="employee in employees" :key="employee.id" :value="employee.id">{{ employee.first_name }} {{ employee.middle_name }} {{ employee.paternal_surename }} {{ employee.maternal_surename }}</option>
 										</select>
 										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
 									</div>
@@ -266,7 +266,7 @@
 									<label for="add_activity_frecuency" class="form-label">Frecuencia</label>
 									<div class="hm-select-wrap">
 										<select id="add_activity_frecuency" class="form-select" v-model="form_add.frecuency" @click="reset_form_fields()">
-											<option v-for="frecuency in frecuencies" :value="frecuency.code">{{ frecuency.name }}</option>
+											<option v-for="frecuency in frecuencies" :key="frecuency.code" :value="frecuency.code">{{ frecuency.name }}</option>
 										</select>
 										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
 									</div>
@@ -394,7 +394,7 @@
 										<label for="add_activity_shift_start" class="form-label">Turno de inicio</label>
 										<div class="hm-select-wrap">
 											<select class="form-select" id="add_activity_shift_start" v-model="form_add.shifts_id">
-												<option v-for="shift in shifts" :value="shift.id">{{ shift.entry }} ({{ shift.name }})</option>
+												<option v-for="shift in shifts" :key="shift.id" :value="shift.id">{{ shift.entry }} ({{ shift.name }})</option>
 											</select>
 											<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
 										</div>
@@ -453,7 +453,7 @@
 									<div class="hm-select-wrap">
 										<select class="form-select" id="edit_activity_employee" v-model="form_edit.employees_id">
 											<option selected :value="null">Ningun empleado</option>
-											<option v-for="employee in employees" :value="employee.id">{{ employee.first_name }} {{ employee.middle_name }} {{ employee.paternal_surename }} {{ employee.maternal_surename }}</option>
+											<option v-for="employee in employees" :key="employee.id" :value="employee.id">{{ employee.first_name }} {{ employee.middle_name }} {{ employee.paternal_surename }} {{ employee.maternal_surename }}</option>
 										</select>
 										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
 									</div>
@@ -483,7 +483,7 @@
 									<label for="edit_activity_frecuency" class="form-label">Frecuencia</label>
 									<div class="hm-select-wrap">
 										<select id="edit_activity_frecuency" class="form-select" v-model="form_edit.frecuency" @change="reset_form_fields_edit()">
-											<option v-for="frecuency in frecuencies" :value="frecuency.code">{{ frecuency.name }}</option>
+											<option v-for="frecuency in frecuencies" :key="frecuency.code" :value="frecuency.code">{{ frecuency.name }}</option>
 										</select>
 										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
 									</div>
@@ -587,7 +587,7 @@
 										<label for="edit_activity_shift_start" class="form-label">Turno de inicio</label>
 										<div class="hm-select-wrap">
 											<select class="form-select" id="edit_activity_shift_start" v-model="form_edit.shifts_id">
-												<option v-for="shift in shifts" :value="shift.id">{{ shift.entry }} ({{ shift.name }})</option>
+												<option v-for="shift in shifts" :key="shift.id" :value="shift.id">{{ shift.entry }} ({{ shift.name }})</option>
 											</select>
 											<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
 										</div>
@@ -625,7 +625,7 @@
 					</div>
 					<div class="modal-footer">
 						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" @click="clear_form()">Cerrar</button>
-						<button type="submit" class="btn hm-button-coral" data-bs-dismiss="modal">Eliminar</button>
+						<button type="submit" class="btn hm-button-coral">Eliminar</button>
 					</div>
 				</form>
 			</div>
@@ -635,6 +635,7 @@
 </template>
 <script setup>
 import { ref, onMounted, toRaw, reactive } from 'vue';
+import { show_error_modal } from '../error_modal';
 import { Modal } from 'bootstrap';
 
 const props = defineProps({
@@ -703,7 +704,6 @@ const hours = Array.from({ length: 24 }, (_, h) => {
 const form_edit = reactive(getInitialForm());
 const form_add = reactive(getAddInitialForm());
 const form_delete = ref({});
-const erroresValidacion = ref({});
 
 const modal_add_element = ref(null);
 const modal_edit_element = ref(null);
@@ -733,7 +733,6 @@ async function load_records () {
 		}
 	}
 	records.value = data;
-	console.log(records.value);
 };
 
 const get_shifts = async () => {
@@ -908,24 +907,7 @@ const fadd = async () => {
 		}
 		catch(error) {
 			modal_add.hide();
-			erroresValidacion.value = error.response.data.errors;
-			let options = {
-				backdrop: true,
-				focus: true,
-				keyboard: true
-			};
-
-			let error_description = '';
-
-			error_description += '<b class="mh-text-dark">Tipo:</b> HTTP<br>';
-			error_description += '<b class="mh-text-dark">Código:</b> ' + error.response.status + ' ' + error.response.statusText + '<br>';
-			error_description += '<b class="mh-text-dark">Descripción:</b> ' + error.response.data.message + '<br>';
-
-			$('#modal-error-title').html('Error al guardar nuevo departamento');
-			$('#modal-error-description').html('Al guardar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
-			$('#modal-error-code').html(error_description);
-			const errorModal = new bootstrap.Modal('#modal-error', options);
-			errorModal.show();
+			show_error_modal('Error al guardar nueva actividad', error);
 		}
 		clear_form();
 	}
@@ -989,24 +971,7 @@ const fedit = async () => {
 		}
 		catch(error) {
 			modal_edit.hide();
-			erroresValidacion.value = error.response.data.errors;
-			let options = {
-				backdrop: true,
-				focus: true,
-				keyboard: true
-			};
-
-			let error_description = '';
-
-			error_description += '<b class="mh-text-dark">Tipo:</b> HTTP<br>';
-			error_description += '<b class="mh-text-dark">Código:</b> ' + error.response.status + ' ' + error.response.statusText + '<br>';
-			error_description += '<b class="mh-text-dark">Descripción:</b> ' + error.response.data.message + '<br>';
-
-			$('#modal-error-title').html('Error al guardar cambios en actividad');
-			$('#modal-error-description').html('Al guardar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
-			$('#modal-error-code').html(error_description);
-			const errorModal = new bootstrap.Modal('#modal-error', options);
-			errorModal.show();
+			show_error_modal('Error al guardar cambios en actividad', error);
 		}
 		clear_form();
 	}
@@ -1015,26 +980,12 @@ const fedit = async () => {
 const fdelete = async () => {
 	try {
 		await axios.delete(`/api/activities/${form_delete.value.id}`, headers);
+		Modal.getOrCreateInstance('#delete-modal').hide();
 		load_records();
 	}
 	catch(error) {
-		erroresValidacion.value = error.response.data.errors;
-		let options = {
-			backdrop: true,
-			focus: true,
-			keyboard: true
-		};
-		let error_description = '';
-
-		error_description += '<b class="mh-text-dark">Tipo:</b> HTTP<br>';
-		error_description += '<b class="mh-text-dark">Código:</b> ' + error.response.status + ' ' + error.response.statusText + '<br>';
-		error_description += '<b class="mh-text-dark">Descripción:</b> ' + error.response.data.message + '<br>';
-
-		$('#modal-error-title').html('Error al guardar cambios en departamento');
-		$('#modal-error-description').html('Al guardar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
-		$('#modal-error-code').html(error_description);
-		const errorModal = new bootstrap.Modal('#modal-error', options);
-		errorModal.show();
+		Modal.getOrCreateInstance('#delete-modal').hide();
+		show_error_modal('Error al eliminar actividad', error, 'Al eliminar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
 	}
 	Object.assign(form_delete, getInitialForm());
 };

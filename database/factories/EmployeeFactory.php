@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Department;
 use App\Models\Employee;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -18,7 +19,13 @@ class EmployeeFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'first_name' => fake()->firstName(),
+            'paternal_surename' => fake()->lastName(),
+            'maternal_surename' => fake()->lastName(),
+            'company_employee_id' => fake()->unique()->numerify('#######'),
+            'departments_id' => Department::factory(),
+            'phone' => fake()->numerify('##########'),
+            'state' => 'ACTIVE',
         ];
     }
 }

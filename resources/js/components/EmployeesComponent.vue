@@ -41,7 +41,7 @@
 											</div>
 										</div>
 									</td>
-									<td><span class="badge rounded-pill border hm-table-badge hm-table-badge-color-sort">{{ registro.department.name }}</span></td>
+									<td><span class="badge rounded-pill border hm-table-badge" :class="department_badge_class(registro.departments_id)">{{ registro.department.name }}</span></td>
 									<td>{{ registro.company_employee_id }}</td>
 									<td>{{ registro.phone }}</td>
 									<td>{{ registro.address }}</td>
@@ -208,7 +208,7 @@
 									<div class="hm-select-wrap">
 										<select id="add_eployee_department" class="form-select" v-model="form_add.departments_id">
 											<option selected :value="null">Selecciona departamento</option>
-											<option v-for="department in departments" :value="department.id">{{ department.name }}</option>
+											<option v-for="department in departments" :key="department.id" :value="department.id">{{ department.name }}</option>
 										</select>
 										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
 									</div>
@@ -248,7 +248,7 @@
 						<div class="mb-3">
 							<div class="d-flex justify-content-between align-items-center mb-2">
 								<label class="form-label mb-0">Horario semanal</label>
-								<button type="button" class="btn btn-sm hm-button-oak" @click="copy_monday_to_weekdays(form_add)">Copiar lunes a Lun–Vie</button>
+								<button type="button" class="btn btn-sm hm-button-oak" @click="copy_monday_to_weekdays(form_add, add_rest_days)">Copiar lunes a Lun–Vie</button>
 							</div>
 							<div class="table-responsive">
 								<table class="table table-sm align-middle mb-0">
@@ -257,25 +257,29 @@
 											<th scope="col" class="text-left">Día</th>
 											<th scope="col" class="text-left">Entrada</th>
 											<th scope="col" class="text-left">Salida</th>
+											<th scope="col" class="text-center">Descanso</th>
 										</tr>
 									</thead>
 									<tbody>
 										<tr v-for="day in week_days" :key="day.key">
 											<td>{{ day.label }}</td>
-											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Entrada ' + day.label" v-model="form_add[day.key + '_entry']"></td>
-											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Salida ' + day.label" v-model="form_add[day.key + '_ending']"></td>
+											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Entrada ' + day.label" v-model="form_add[day.key + '_entry']" :disabled="add_rest_days[day.key]"></td>
+											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Salida ' + day.label" v-model="form_add[day.key + '_ending']" :disabled="add_rest_days[day.key]"></td>
+											<td class="text-center">
+												<input type="checkbox" class="form-check-input" :id="'add_rest_' + day.key" :aria-label="'Descanso ' + day.label" :checked="add_rest_days[day.key]" @change="toggle_rest_day(form_add, add_rest_days, add_saved_times, day.key, $event.target.checked)">
+											</td>
 										</tr>
 									</tbody>
 								</table>
 							</div>
-							<div class="form-text">00:00 – 00:00 se interpreta como día de descanso.</div>
+							<div class="form-text">Marca <b>Descanso</b> en los días que el empleado no trabaja; desmárcalo para capturar su entrada y salida.</div>
 						</div>
 							</div>
 						</div>
 					</div>
 					<div class="modal-footer">
 						<button type="button" class="btn hm-button-coral" data-bs-dismiss="modal" @click="clear_form()">Cerrar</button>
-						<button type="submit" class="btn hm-button-oak" data-bs-dismiss="modal">Guardar</button>
+						<button type="submit" class="btn hm-button-oak">Guardar</button>
 					</div>
 				</form>
 			</div>
@@ -327,7 +331,7 @@
 									<div class="hm-select-wrap">
 										<select id="edit_employee_department" class="form-select" v-model="form_edit.departments_id">
 											<option selected :value="null">Selecciona departamento</option>
-											<option v-for="department in departments" :value="department.id">{{ department.name }}</option>
+											<option v-for="department in departments" :key="department.id" :value="department.id">{{ department.name }}</option>
 										</select>
 										<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
 									</div>
@@ -381,7 +385,7 @@
 						<div class="mb-3">
 							<div class="d-flex justify-content-between align-items-center mb-2">
 								<label class="form-label mb-0">Horario semanal</label>
-								<button type="button" class="btn btn-sm hm-button-oak" @click="copy_monday_to_weekdays(form_edit)">Copiar lunes a Lun–Vie</button>
+								<button type="button" class="btn btn-sm hm-button-oak" @click="copy_monday_to_weekdays(form_edit, edit_rest_days)">Copiar lunes a Lun–Vie</button>
 							</div>
 							<div class="table-responsive">
 								<table class="table table-sm align-middle mb-0">
@@ -390,25 +394,29 @@
 											<th scope="col" class="text-left">Día</th>
 											<th scope="col" class="text-left">Entrada</th>
 											<th scope="col" class="text-left">Salida</th>
+											<th scope="col" class="text-center">Descanso</th>
 										</tr>
 									</thead>
 									<tbody>
 										<tr v-for="day in week_days" :key="day.key">
 											<td>{{ day.label }}</td>
-											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Entrada ' + day.label" v-model="form_edit[day.key + '_entry']"></td>
-											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Salida ' + day.label" v-model="form_edit[day.key + '_ending']"></td>
+											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Entrada ' + day.label" v-model="form_edit[day.key + '_entry']" :disabled="edit_rest_days[day.key]"></td>
+											<td><input type="time" class="form-control form-control-sm hm-input" :aria-label="'Salida ' + day.label" v-model="form_edit[day.key + '_ending']" :disabled="edit_rest_days[day.key]"></td>
+											<td class="text-center">
+												<input type="checkbox" class="form-check-input" :id="'edit_rest_' + day.key" :aria-label="'Descanso ' + day.label" :checked="edit_rest_days[day.key]" @change="toggle_rest_day(form_edit, edit_rest_days, edit_saved_times, day.key, $event.target.checked)">
+											</td>
 										</tr>
 									</tbody>
 								</table>
 							</div>
-							<div class="form-text">00:00 – 00:00 se interpreta como día de descanso.</div>
+							<div class="form-text">Marca <b>Descanso</b> en los días que el empleado no trabaja; desmárcalo para capturar su entrada y salida.</div>
 						</div>
 							</div>
 						</div>
 					</div>
 					<div class="modal-footer">
 						<button type="button" class="btn hm-button-coral" data-bs-dismiss="modal" @click="clear_form()">Cerrar</button>
-						<button type="submit" class="btn hm-button-oak" data-bs-dismiss="modal">Guardar</button>
+						<button type="submit" class="btn hm-button-oak">Guardar</button>
 					</div>
 				</form>
 			</div>
@@ -431,7 +439,7 @@
 					</div>
 					<div class="modal-footer">
 						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" @click="clear_form()">Cerrar</button>
-						<button type="submit" class="btn hm-button-coral" data-bs-dismiss="modal">Eliminar</button>
+						<button type="submit" class="btn hm-button-coral">Eliminar</button>
 					</div>
 				</form>
 			</div>
@@ -441,13 +449,15 @@
 </template>
 <script setup>
 import { ref, onMounted, toRaw, reactive } from 'vue';
+import { show_error_modal } from '../error_modal';
+import { Modal } from 'bootstrap';
+import { department_badge_class } from '../department_badge';
 
 const registros = ref([]);
 const form_delete = ref({});
 const form_view = ref({});
 const departments = ref([]);
 const form_edit = ref({});
-const erroresValidacion = ref({});
 
 const week_days = [
 	{ key: 'monday', label: 'Lunes' },
@@ -459,13 +469,13 @@ const week_days = [
 	{ key: 'sunday', label: 'Domingo' }
 ];
 
-// Genera monday_entry, monday_ending, tuesday_entry, ... con valor por defecto 00:00
+// Genera monday_entry, monday_ending, tuesday_entry, ... en null (día de descanso)
 const getInitialSchedule = () => Object.fromEntries(
-	week_days.flatMap(({ key }) => [[`${key}_entry`, '00:00'], [`${key}_ending`, '00:00']])
+	week_days.flatMap(({ key }) => [[`${key}_entry`, null], [`${key}_ending`, null]])
 );
 
 // MySQL devuelve HH:MM:SS; <input type="time"> trabaja con HH:MM
-const toInputTime = (value) => value ? value.slice(0, 5) : '00:00';
+const toInputTime = (value) => value ? value.slice(0, 5) : null;
 
 // Muestra el salario como moneda (ej. $12,500.00); si no hay salario capturado muestra un guion
 const salary_formatter = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
@@ -487,6 +497,30 @@ const getInitialForm = () => ({
 
 const form_add = reactive(getInitialForm());
 
+// Días de descanso del modal de agregar. En la base un descanso se guarda como NULL – NULL;
+// el checkbox vacía la entrada y salida del día y desactiva sus campos.
+const rest_days_of = (form) => Object.fromEntries(week_days.map(({ key }) => [key, is_rest_day(form, key)]));
+const add_rest_days = reactive(rest_days_of(form_add));
+
+// Horas capturadas antes de marcar un día como descanso, para restaurarlas si se desmarca
+const add_saved_times = {};
+
+// Lo mismo para el modal de editar; se recalcula con el horario del empleado al abrirlo
+const edit_rest_days = reactive(rest_days_of(getInitialForm()));
+const edit_saved_times = {};
+
+function toggle_rest_day(form, rest_days, saved_times, day, is_rest) {
+	rest_days[day] = is_rest;
+
+	if (is_rest) {
+		saved_times[day] = [form[`${day}_entry`], form[`${day}_ending`]];
+		form[`${day}_entry`] = null;
+		form[`${day}_ending`] = null;
+	} else if (saved_times[day] && saved_times[day].some((time) => time)) {
+		[form[`${day}_entry`], form[`${day}_ending`]] = saved_times[day];
+	}
+};
+
 const headers = {
 	'Accept': 'application/json'
 };
@@ -503,7 +537,9 @@ async function load_records () {
 
 function clear_form() {
 	Object.assign(form_add, getInitialForm());
+	Object.assign(add_rest_days, rest_days_of(form_add));
 	form_edit.value = getInitialForm();
+	Object.assign(edit_rest_days, rest_days_of(form_edit.value));
 	form_delete.value = {};
 	form_view.value = {};
 };
@@ -512,24 +548,30 @@ function ver(registro) {
 	form_view.value = structuredClone(toRaw(registro));
 };
 
-// 00:00 – 00:00 se interpreta como día de descanso
-const is_rest_day = (employee, day) => toInputTime(employee[`${day}_entry`]) === '00:00' && toInputTime(employee[`${day}_ending`]) === '00:00';
+// Entrada y salida vacías (NULL) = día de descanso
+function is_rest_day(employee, day) {
+	return !employee[`${day}_entry`] && !employee[`${day}_ending`];
+}
 
 function editar(registro) {
 	const copia = structuredClone(toRaw(registro));
 	week_days.forEach(({ key }) => {
-		console.log(copia[`${key}_entry`]);
 		copia[`${key}_entry`] = toInputTime(copia[`${key}_entry`]);
 		copia[`${key}_ending`] = toInputTime(copia[`${key}_ending`]);
 	});
 	form_edit.value = copia;
+	Object.assign(edit_rest_days, rest_days_of(copia));
+	Object.keys(edit_saved_times).forEach((day) => delete edit_saved_times[day]);
 };
 
-// Copia la entrada/salida del lunes a martes-viernes
-function copy_monday_to_weekdays(form) {
+// Copia la entrada/salida (y el descanso, si se indica) del lunes a martes-viernes
+function copy_monday_to_weekdays(form, rest_days = null) {
 	['tuesday', 'wednesday', 'thursday', 'friday'].forEach((day) => {
 		form[`${day}_entry`] = form.monday_entry;
 		form[`${day}_ending`] = form.monday_ending;
+		if (rest_days) {
+			rest_days[day] = rest_days.monday;
+		}
 	});
 };
 
@@ -542,138 +584,43 @@ const get_departments = async () => {
 	departments.value = response.data;
 };
 
+// El modal se cierra solo cuando el servidor acepta los datos; si hay error se conservan
+// para que el usuario los corrija al volver a abrir el formulario.
 const fadd = async () => {
-
-	// form_add.first_name
-
 	try {
 		await axios.post(`/api/employees`, form_add, headers);
+		Modal.getOrCreateInstance('#add-modal').hide();
+		Object.assign(form_add, getInitialForm());
 		load_records();
 	}
 	catch(error) {
-		if (error.response) {
-      		const status = error.response.status
-			if (status === 422) {
-				erroresValidacion.value = error.response.data.errors;
-				// console.log(error.response.data);
-				// console.log(error.response.status);
-				// console.log(error.response.statusText);
-				// console.log(error.response.headers);
-				let options = {
-					backdrop: true,
-					focus: true,
-					keyboard: true
-				};
-
-				let error_description = '';
-
-				error_description += '<b class="mh-text-dark">Tipo:</b> HTTP<br>';
-				error_description += '<b class="mh-text-dark">Código:</b> ' + error.response.status + ' ' + error.response.statusText + '<br>';
-				error_description += '<b class="mh-text-dark">Descripción:</b> ' + error.response.data.message + '<br>';
-
-				$('#modal-error-title').html('Error al guardar nuevo departamento');
-				$('#modal-error-description').html('Al guardar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
-				$('#modal-error-code').html(error_description);
-				const errorModal = new bootstrap.Modal('#modal-error', options);
-				errorModal.show();
-			}
-			else if (status === 404) {
-				console.error('El registro no existe')
-			}
-			else if (status === 401 || status === 403) {
-				console.error('No tienes permiso para esta acción')
-			}
-			else if (status === 500) {
-				console.error('Error interno del servidor')
-			}
-    	}
-		else if (error.request) {
-			console.error('No hubo respuesta del servidor')
-		}
-		else {
-			console.error('Error inesperado:', error.message)
-		}
+		Modal.getOrCreateInstance('#add-modal').hide();
+		show_error_modal('Error al guardar nuevo empleado', error);
 	}
-	Object.assign(form_add, getInitialForm());
 };
 
 const fedit = async () => {
 	try {
-		console.log(form_edit.value);
 		await axios.put(`/api/employees`, form_edit.value, headers);
+		Modal.getOrCreateInstance('#edit-modal').hide();
+		form_edit.value = getInitialForm();
 		load_records();
 	}
 	catch(error) {
-		erroresValidacion.value = error.response.data.errors;
-		let options = {
-			backdrop: true,
-			focus: true,
-			keyboard: true
-		};
-
-		let error_description = '';
-
-		error_description += '<b class="mh-text-dark">Tipo:</b> HTTP<br>';
-		error_description += '<b class="mh-text-dark">Código:</b> ' + error.response.status + ' ' + error.response.statusText + '<br>';
-		error_description += '<b class="mh-text-dark">Descripción:</b> ' + error.response.data.message + '<br>';
-
-		$('#modal-error-title').html('Error al guardar cambios en empleado');
-		$('#modal-error-description').html('Al guardar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
-		$('#modal-error-code').html(error_description);
-		const errorModal = new bootstrap.Modal('#modal-error', options);
-		errorModal.show();
+		Modal.getOrCreateInstance('#edit-modal').hide();
+		show_error_modal('Error al guardar cambios en empleado', error);
 	}
-	form_edit.value = getInitialForm();
 };
 
 const fdelete = async () => {
 	try {
 		await axios.delete(`/api/employees/${form_delete.value.id}`, headers);
+		Modal.getOrCreateInstance('#delete-modal').hide();
 		load_records();
 	}
 	catch(error) {
-		if (error.response) {
-      		const status = error.response.status
-			if (status === 422) {
-				erroresValidacion.value = error.response.data.errors;
-				// console.log(error.response.data);
-				// console.log(error.response.status);
-				// console.log(error.response.statusText);
-				// console.log(error.response.headers);
-				let options = {
-					backdrop: true,
-					focus: true,
-					keyboard: true
-				};
-
-				let error_description = '';
-
-				error_description += '<b class="mh-text-dark">Tipo:</b> HTTP<br>';
-				error_description += '<b class="mh-text-dark">Código:</b> ' + error.response.status + ' ' + error.response.statusText + '<br>';
-				error_description += '<b class="mh-text-dark">Descripción:</b> ' + error.response.data.message + '<br>';
-
-				$('#modal-error-title').html('Error al guardar cambios en departamento');
-				$('#modal-error-description').html('Al guardar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
-				$('#modal-error-code').html(error_description);
-				const errorModal = new bootstrap.Modal('#modal-error', options);
-				errorModal.show();
-			}
-			else if (status === 404) {
-				console.error('El registro no existe')
-			}
-			else if (status === 401 || status === 403) {
-				console.error('No tienes permiso para esta acción')
-			}
-			else if (status === 500) {
-				console.error('Error interno del servidor')
-			}
-    	}
-		else if (error.request) {
-			console.error('No hubo respuesta del servidor')
-		}
-		else {
-			console.error('Error inesperado:', error.message)
-		}
+		Modal.getOrCreateInstance('#delete-modal').hide();
+		show_error_modal('Error al eliminar empleado', error, 'Al eliminar el registro se presentó un problema. Intente nuevamente y en caso de persistir reporte el problema.');
 	}
 	form_delete.value = {};
 };

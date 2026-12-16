@@ -66,6 +66,7 @@ Route::get('/attendance', [AttendanceController::class, 'index']);
 Route::get('/attendance_history', [AttendanceController::class, 'history']);
 Route::post('/attendance', [AttendanceController::class, 'store']);
 Route::put('/attendance', [AttendanceController::class, 'update']);
+Route::post('/attendance_upload', [AttendanceController::class, 'upload']);
 Route::post('/getAttendanceEmployee', [AttendanceController::class, 'getAttendanceEmployee']);
 
 // Bonuses types
